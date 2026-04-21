@@ -1,0 +1,10 @@
+{
+  "recommendations": [
+    "ms-dotnettools.csharp",
+    "ms-dotnettools.csdevkit",
+    "tamasfe.even-better-toml",
+    "github.vscode-pull-request-github",
+    "eamodio.gitlens",
+    "yzhang.markdown-all-in-one"
+  ]
+}

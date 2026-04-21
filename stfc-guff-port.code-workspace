@@ -1,0 +1,58 @@
+{
+  "folders": [
+    {
+      "name": "stfc-guff-port (rewrite)",
+      "path": "."
+    },
+    {
+      "name": "stfc-mod (reference)",
+      "path": "../stfc-mod"
+    },
+    {
+      "name": "STFC game folder",
+      "path": "C:/Games/Star Trek Fleet Command/default/game"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/bin": true,
+      "**/obj": true,
+      "**/artifacts": true
+    },
+    "search.exclude": {
+      "**/bin": true,
+      "**/obj": true,
+      "**/artifacts": true,
+      "**/*.cs.meta": true
+    },
+    "files.associations": {
+      "*.toml": "toml"
+    },
+    "editor.formatOnSave": true,
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true,
+    "[markdown]": {
+      "editor.wordWrap": "on",
+      "editor.tabSize": 2
+    },
+    "[csharp]": {
+      "editor.defaultFormatter": "ms-dotnettools.csharp"
+    },
+    "dotnet.defaultSolution": "src/StfcGuffPort.csproj",
+    "omnisharp.enableRoslynAnalyzers": true
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-dotnettools.csharp",
+      "ms-dotnettools.csdevkit",
+      "tamasfe.even-better-toml",
+      "github.vscode-pull-request-github",
+      "eamodio.gitlens",
+      "yzhang.markdown-all-in-one"
+    ]
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": []
+  }
+}

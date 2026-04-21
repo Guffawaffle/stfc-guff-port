@@ -1,0 +1,25 @@
+# Build artefacts
+artifacts/
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# OS
+Thumbs.db
+desktop.ini
+
+# Local config / secrets
+*.local.toml
+local.settings.json
+
+# Game dumps (large, optional, not source-of-truth in this repo)
+tools/analysis/dumps/*.cs
+tools/analysis/dumps/*.db

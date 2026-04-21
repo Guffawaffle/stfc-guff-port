@@ -1,0 +1,159 @@
+# Open Questions and Assumptions
+
+Items that are **unresolved** or **assumed**, paired with the best current
+hypothesis and a way to validate later. These do not block phase 1; they exist
+so we do not lose them.
+
+---
+
+## Stack and tooling
+
+### Q1 — Which BepInEx 6 IL2CPP build to pin against the current STFC release?
+
+- **Why it matters:** BepInEx 6 IL2CPP is in active development; pre-release
+  builds drift.
+- **Best hypothesis:** The latest stable BE6 IL2CPP `be6.0.0-pre.x` series
+  paired with the current Il2CppInterop release.
+- **How to validate:** Try one BepInEx version against the live STFC build,
+  document the exact tag in `docs/install.md`.
+
+### Q2 — Tomlyn vs Tommy for TOML parsing?
+
+- **Why it matters:** Must round-trip user configs from `modconfig.pages.dev`
+  exactly.
+- **Best hypothesis:** Tomlyn (more spec-compliant, supports inline tables and
+  arrays-of-tables we will need for `[sync.targets.*]`).
+- **How to validate:** Round-trip the live `community_patch_settings.toml`
+  through both, diff the output.
+
+### Q3 — Do we need protobuf in the rewrite?
+
+- **Why it matters:** It is a major dependency in the current mod.
+- **Best hypothesis:** No — the sync endpoint can accept JSON; only adopt
+  protobuf if a target endpoint *requires* the existing schema.
+- **How to validate:** Inspect a request against `spocks.club` ingress and
+  confirm content-type and shape.
+
+### Q4 — Is `Il2CppInterop` regeneration stable across game updates?
+
+- **Why it matters:** Drives our maintenance cadence.
+- **Best hypothesis:** Yes for type names, less so for private fields.
+- **How to validate:** Regenerate against two consecutive game builds and
+  diff.
+
+## Schema and config
+
+### Q10 — Are there any TOML keys we have missed in the inventory?
+
+- **Why it matters:** Silent drop = silent regression for users.
+- **Best hypothesis:** The audit captured every key in the live TOML (~140);
+  there may be additional keys in `defaultconfig.h` not in the live file.
+- **How to validate:** Diff `defaultconfig.h` against the live TOML key list.
+
+### Q11 — Should `auto_confirm_discovery` (Q9) be retained for forward
+compatibility?
+
+- **Why it matters:** Annotated unused but exists in user TOMLs.
+- **Best hypothesis:** Read it, log a deprecation warning, ignore the value.
+- **How to validate:** Decide explicitly during Phase B.
+
+### Q12 — How do we resolve `show_events` and `show_system` both bound to
+`SHIFT-E` in the live TOML?
+
+- **Why it matters:** Two GameFunctions cannot share an actual key trigger.
+- **Best hypothesis:** The user's TOML has a typo and one should be unbound;
+  do not silently rebind in the rewrite.
+- **How to validate:** Surface a warning in the parsed echo file noting the
+  collision.
+
+## Patch surface
+
+### Q20 — Is the GC-liveness object-tracker fix (G1) still necessary under
+HarmonyX?
+
+- **Why it matters:** Saves complexity if not.
+- **Best hypothesis:** Probably not — HarmonyX does not manually allocate
+  IL2CPP objects.
+- **How to validate:** Run without it, watch for the original crash signature.
+
+### Q21 — Which menu/screen types power the ~25 `show_*` hotkeys?
+
+- **Why it matters:** They are the largest single batch of patch targets.
+- **Best hypothesis:** Existing `mods/src/prime/*ViewController*.h` and
+  `*ViewerWidget*.h` enumerate every target; map 1:1 in `Interop/GameTypes`.
+- **How to validate:** Cross-reference the live `dump.cs` and the existing
+  prime headers; produce a single mapping table.
+
+### Q22 — Does `TransitionManager` still have `Awake` and `OnEnable` as the
+right hook points?
+
+- **Why it matters:** Used as the proof-of-stack patch in Phase C.
+- **Best hypothesis:** Yes, given the old mod hooks them today.
+- **How to validate:** Look up the symbol in `dump.cs`.
+
+### Q23 — Does any feature need a true *native* detour rather than HarmonyX?
+
+- **Why it matters:** Decides whether MinHook ships at all.
+- **Best hypothesis:** No, based on the audit.
+- **How to validate:** As we port each category, flag any case where Harmony
+  cannot reach the target.
+
+## Distribution and install
+
+### Q30 — Do we ship BepInEx alongside the plugin or rely on the user
+installing it?
+
+- **Why it matters:** Affects install UX.
+- **Best hypothesis:** Ship a bundled zip with a known-good BepInEx version
+  pinned, plus separate "advanced" install instructions.
+- **How to validate:** Try fresh install on a clean game folder.
+
+### Q31 — Will users tolerate moving from `version.dll` install to a BepInEx
+plugin folder?
+
+- **Why it matters:** UX shift.
+- **Best hypothesis:** Acceptable as long as install is one zip + one folder
+  copy.
+- **How to validate:** First-tester feedback.
+
+### Q32 — Can we keep `community_patch.log`,
+`community_patch_settings.toml`, `community_patch_settings_parsed.toml`, and
+`community_patch_runtime.vars` at the **same paths** the old mod uses?
+
+- **Why it matters:** Existing tooling and user habits.
+- **Best hypothesis:** Yes — write to the game folder regardless of where the
+  plugin lives.
+- **How to validate:** Verify on first plugin load.
+
+## Notifications
+
+### Q40 — Do "experimental" notification categories (N6) actually need to
+ship in 1.0?
+
+- **Why it matters:** They are documented as showing raw placeholder text.
+- **Best hypothesis:** Keep the config keys for compatibility; gate behind a
+  single experimental switch; do not enable any by default.
+- **How to validate:** Confirm in the parsed echo file that they remain off.
+
+### Q41 — How do we surface OS toasts on Windows now that we are .NET 6?
+
+- **Why it matters:** Old mod likely uses WinRT directly.
+- **Best hypothesis:** Use `Microsoft.Toolkit.Uwp.Notifications` or a small
+  WinRT P/Invoke wrapper.
+- **How to validate:** Trigger a known notification in a debug build.
+
+## Sync
+
+### Q50 — Is the spocks.club ingress endpoint stable enough to target?
+
+- **Why it matters:** It is the only documented sync target.
+- **Best hypothesis:** Yes, but make the target list user-editable as the
+  existing `[sync.targets.*]` already supports.
+- **How to validate:** Try a single small payload during Phase D.9.
+
+### Q51 — Should we preserve `patch_battlelogs_sent.json` for dedupe?
+
+- **Why it matters:** Avoids re-sending battle logs across mod versions.
+- **Best hypothesis:** Yes — read on first load, treat unknown entries as
+  already sent until user opts in.
+- **How to validate:** First-run migration test.
