@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Validation harness. Runs the Phase B config loader + runtime-vars writer
+    against the live community_patch_settings.toml in the game folder and
+    drops the resolved output under artifacts/ for diffing.
+
+    NOT a BepInEx host — does not validate that the plugin actually loads
+    inside the game. That requires installing BepInEx 6 IL2CPP into the
+    game folder, which is an explicit user decision (the existing C++ mod's
+    version.dll proxy would conflict with a BepInEx winhttp install
+    side-by-side without removal).
+
+    Targets net8.0 so we can use the host SDK directly; only references the
+    parts of the main library that have no BepInEx dependency
+    (TomlConfigLoader, Defaults, RuntimeVarsWriter, ConfigState).
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>StfcMod.Managed.Harness</RootNamespace>
+    <AssemblyName>StfcMod.Managed.Harness</AssemblyName>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\src\StfcMod.Managed.csproj" />
+  </ItemGroup>
+
+</Project>
