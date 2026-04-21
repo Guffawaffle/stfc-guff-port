@@ -12,19 +12,27 @@ so we do not lose them.
 
 - **Why it matters:** BepInEx 6 IL2CPP is in active development; pre-release
   builds drift.
-- **Best hypothesis:** The latest stable BE6 IL2CPP `be6.0.0-pre.x` series
-  paired with the current Il2CppInterop release.
-- **How to validate:** Try one BepInEx version against the live STFC build,
-  document the exact tag in `docs/install.md`.
+- **Current pin (Phase B, see `src/StfcGuffPort.csproj`):**
+  - `BepInEx.Unity.IL2CPP` `6.0.0-be.725`
+  - `BepInEx.PluginInfoProps` `2.1.0`
+  - `Il2CppInterop.Common` / `Il2CppInterop.Runtime` `1.5.0-ci.620`
+  - `HarmonyX` `2.13.0` (used indirectly via BepInEx)
+  - `Tomlyn` `0.17.0`
+- **Status:** Builds clean. NOT yet runtime-verified against a live STFC
+  load — see RV100. Bumping any of these requires a paired runtime check.
+- **How to validate end-to-end:** Drop the built DLL into `BepInEx/plugins/`
+  on a clean game install, launch, and confirm the plugin appears in
+  BepInEx's own log and `community_patch.log` is created.
 
 ### Q2 — Tomlyn vs Tommy for TOML parsing?
 
 - **Why it matters:** Must round-trip user configs from `modconfig.pages.dev`
   exactly.
-- **Best hypothesis:** Tomlyn (more spec-compliant, supports inline tables and
-  arrays-of-tables we will need for `[sync.targets.*]`).
-- **How to validate:** Round-trip the live `community_patch_settings.toml`
-  through both, diff the output.
+- **Decision (Phase B):** Tomlyn `0.17.0`. Pinned in `src/StfcGuffPort.csproj`.
+  Loads via `Toml.TryToModel`, flattened by `TomlConfigLoader` into the
+  `ConfigState` dict; written back by `RuntimeVarsWriter`.
+- **Status:** Builds. Round-trip against the live `community_patch_settings.toml`
+  not yet verified at runtime — see RV101/RV102.
 
 ### Q3 — Do we need protobuf in the rewrite?
 

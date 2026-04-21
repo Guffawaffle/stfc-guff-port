@@ -70,10 +70,10 @@ prerequisite.
 
 | ID | Assumption | Status |
 |---|---|---|
-| RV100 | BepInEx 6 IL2CPP loads cleanly in the current STFC build | OPEN |
-| RV101 | The TOML schema is byte-compatible — `modconfig.pages.dev` output works unchanged | OPEN |
-| RV102 | Existing user TOMLs do not depend on quirks of toml++ that Tomlyn rejects | OPEN |
-| RV103 | `community_patch.log` filename + location is what users expect (matches old mod) | OPEN |
-| RV104 | `community_patch_runtime.vars` flat key=value format is what tooling consumes | OPEN |
+| RV100 | BepInEx 6 IL2CPP loads cleanly in the current STFC build | OPEN — pinned to `6.0.0-be.725` in csproj; needs in-game load test |
+| RV101 | The TOML schema is byte-compatible — `modconfig.pages.dev` output works unchanged | OPEN — Tomlyn-based loader implemented in Phase B; needs diff against live config output |
+| RV102 | Existing user TOMLs do not depend on quirks of toml++ that Tomlyn rejects | OPEN — needs runtime read of live `community_patch_settings.toml` |
+| RV103 | `community_patch.log` filename + location is what users expect (matches old mod) | OPEN — Phase B writes to `Paths.GameRootPath\community_patch.log`; same filename, needs in-game confirmation |
+| RV104 | `community_patch_runtime.vars` flat key=value format is what tooling consumes | OPEN — Phase B writer emits the section/header format observed in the live game folder; needs side-by-side diff |
 | RV105 | Spocks.club sync endpoint still accepts the same JSON/protobuf shape | OPEN |
 | RV106 | "Process name `prime*`" guard is replaced cleanly by BepInEx's target filter | OPEN |

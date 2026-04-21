@@ -1,11 +1,19 @@
+using StfcGuffPort.Config;
+using StfcGuffPort.Features.Diagnostics;
+
 namespace StfcGuffPort.Core;
 
 /// <summary>
-/// Tracks every feature registered by the plugin and whether it should be
-/// installed based on the <c>[patches]</c> block of the TOML config.
+/// Tracks every feature registered by the plugin and decides — based on
+/// the <c>[patches]</c> block of <see cref="ConfigState"/> — which to
+/// install at load time.
 ///
-/// Phase A skeleton — concrete registration logic arrives in Phase C
-/// (see docs/plan/rough-roadmap.md).
+/// <para>
+/// A failed feature install never aborts the rest. The contract here
+/// preserves the spirit of fork-only PR #130 (audit ID G3,
+/// <c>docs/architecture/rewrite-architecture-decision.md</c>): one bad
+/// patch must not take the plugin down.
+/// </para>
 /// </summary>
 public sealed class FeatureRegistry
 {
@@ -15,32 +23,65 @@ public sealed class FeatureRegistry
 
     public void Register(IFeature feature)
     {
-        // Phase B will guard against duplicate Ids and against gating
-        // mismatch (an unknown feature id in the config).
+        if (_features.Any(f => string.Equals(f.Id, feature.Id, StringComparison.Ordinal)))
+            throw new InvalidOperationException(
+                $"Duplicate feature id '{feature.Id}'.");
         _features.Add(feature);
     }
 
     /// <summary>
     /// Install every feature whose <see cref="IFeature.Id"/> is enabled in
-    /// the supplied gating function. A failure to install one feature must
-    /// not prevent the others from installing — see PR #130 (G3) and
-    /// docs/architecture/rewrite-architecture-decision.md.
+    /// the <c>[patches]</c> section of <paramref name="config"/>. Unknown
+    /// patch keys default to <c>true</c> to match the C++ mod's behaviour
+    /// (defaultconfig.h Patches namespace).
     /// </summary>
-    public void InstallAll(Func<string, bool> isEnabled, PatchRegistry patches)
+    public int InstallAll(ConfigState config, PatchRegistry patches, ILogger log)
     {
+        var installed = 0;
+        var total     = _features.Count;
+        var index     = 0;
+
         foreach (var feature in _features)
         {
-            if (!isEnabled(feature.Id)) continue;
+            index++;
+            var enabled = config.Get<bool>("patches", feature.Id, fallback: true);
+            if (!enabled)
+            {
+                log.Info($" - Skipping {index,2} of {total} ({feature.DisplayName}) [disabled]");
+                continue;
+            }
 
+            log.Info($" + Patching {index,2} of {total} ({feature.DisplayName})");
             try
             {
                 feature.Install(patches);
+                installed++;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Phase B: log via the diagnostics logger and mark the
-                // feature as faulted. Never re-throw; one bad feature must
-                // not break the plugin.
+                log.Error(
+                    $"Feature '{feature.Id}' failed to install; continuing without it.",
+                    ex);
+            }
+        }
+        return installed;
+    }
+
+    /// <summary>
+    /// Uninstall every feature in reverse registration order. Implementations
+    /// are required to be idempotent (see <see cref="IFeature.Uninstall"/>).
+    /// </summary>
+    public void UninstallAll(ILogger log)
+    {
+        for (var i = _features.Count - 1; i >= 0; i--)
+        {
+            try
+            {
+                _features[i].Uninstall();
+            }
+            catch (Exception ex)
+            {
+                log.Warn($"Feature '{_features[i].Id}' threw during uninstall: {ex.Message}");
             }
         }
     }
