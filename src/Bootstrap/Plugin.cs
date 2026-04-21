@@ -1,19 +1,19 @@
 using BepInEx;
 using BepInEx.Unity.IL2CPP;
-using StfcGuffPort.Config;
-using StfcGuffPort.Core;
-using StfcGuffPort.Features.Diagnostics;
+using StfcMod.Managed.Config;
+using StfcMod.Managed.Core;
+using StfcMod.Managed.Features.Diagnostics;
 
-namespace StfcGuffPort.Bootstrap;
+namespace StfcMod.Managed.Bootstrap;
 
 public static class PluginMetadata
 {
-    public const string PluginGuid    = "com.guffawaffle.stfc-guff-port";
-    public const string PluginName    = "STFC Guff Port";
+    public const string PluginGuid = "com.guffawaffle.stfc-mod-managed";
+    public const string PluginName = "STFC Mod (Managed)";
     public const string PluginVersion = "0.1.0";
 
-    public const string ConfigFileName  = "community_patch_settings.toml";
-    public const string LogFileName     = "community_patch.log";
+    public const string ConfigFileName = "community_patch_settings.toml";
+    public const string LogFileName = "community_patch.log";
     public const string RuntimeVarsName = "community_patch_runtime.vars";
 }
 
@@ -26,10 +26,10 @@ public static class PluginMetadata
 [BepInPlugin(PluginMetadata.PluginGuid, PluginMetadata.PluginName, PluginMetadata.PluginVersion)]
 public sealed class Plugin : BasePlugin
 {
-    private Logger?           _log;
-    private ConfigState?      _config;
-    private FeatureRegistry?  _features;
-    private PatchRegistry?    _patches;
+    private Logger? _log;
+    private ConfigState? _config;
+    private FeatureRegistry? _features;
+    private PatchRegistry? _patches;
 
     /// <summary>
     /// Folder the game is running from. The C++ mod writes log/vars/battles
@@ -40,7 +40,7 @@ public sealed class Plugin : BasePlugin
 
     public override void Load()
     {
-        var logPath  = Path.Combine(GameFolder, PluginMetadata.LogFileName);
+        var logPath = Path.Combine(GameFolder, PluginMetadata.LogFileName);
         var tomlPath = Path.Combine(GameFolder, PluginMetadata.ConfigFileName);
         var varsPath = Path.Combine(GameFolder, PluginMetadata.RuntimeVarsName);
 
@@ -85,7 +85,7 @@ public sealed class Plugin : BasePlugin
         _log.Info("=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=");
         _log.Info("");
 
-        _patches  = new PatchRegistry();
+        _patches = new PatchRegistry();
         _features = new FeatureRegistry();
 
         // Phase B: no real features registered yet. Phase C will add the

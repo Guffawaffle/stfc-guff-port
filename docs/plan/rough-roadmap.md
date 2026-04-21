@@ -17,7 +17,7 @@ ends with an exit criterion; do not move on without meeting it.
 **Expected outputs**
 
 - All planning docs in `docs/`.
-- `src/StfcGuffPort.csproj` skeleton building empty.
+- `src/StfcMod.Managed.csproj` skeleton building empty.
 - This `README.md`.
 
 **Risks**
@@ -229,7 +229,7 @@ for at least one category, with verifiable JSON shape.
 **Goals**
 
 - `docs/install.md` for end users.
-- GitHub Actions release workflow producing `StfcGuffPort.zip` and
+- GitHub Actions release workflow producing `StfcMod.Managed.zip` and
   `SHA256SUMS.txt`.
 - Tagged 1.0 release.
 

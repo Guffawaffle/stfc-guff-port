@@ -1,4 +1,4 @@
-namespace StfcGuffPort.Config;
+namespace StfcMod.Managed.Config;
 
 /// <summary>
 /// Static defaults that mirror <c>mods/src/defaultconfig.h</c> in the C++

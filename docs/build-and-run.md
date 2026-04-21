@@ -8,17 +8,17 @@
 
 ```pwsh
 # Restore + build (after Phase B adds package references)
-dotnet build src/StfcGuffPort.csproj -c Release
+dotnet build src/StfcMod.Managed.csproj -c Release
 
 # Output
-# artifacts/StfcGuffPort.dll
+# artifacts/StfcMod.Managed.dll
 ```
 
 ## Install (Phase B onwards)
 
 1. Install BepInEx 6 IL2CPP into the STFC game folder (pinned version
    documented in this file once Phase B chooses one).
-2. Copy `StfcGuffPort.dll` into `BepInEx/plugins/StfcGuffPort/`.
+2. Copy `StfcMod.Managed.dll` into `BepInEx/plugins/StfcMod.Managed/`.
 3. Launch the game; the plugin should appear in BepInEx's console log and
    `community_patch.log` should appear in the game folder.
 

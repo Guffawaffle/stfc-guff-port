@@ -40,7 +40,7 @@ docs/plan/handoff-summary.md           (this file)
 docs/plan/open-questions-and-assumptions.md
 docs/plan/rough-roadmap.md
 docs/plan/runtime-verification-gaps.md
-src/StfcGuffPort.csproj
+src/StfcMod.Managed.csproj
 src/Bootstrap/Plugin.cs
 src/Config/ModConfig.cs
 src/Core/FeatureRegistry.cs

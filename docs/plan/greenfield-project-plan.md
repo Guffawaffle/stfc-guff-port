@@ -20,7 +20,7 @@ FFI / detour layers that make per-game-update maintenance fragile.
 
 ## Target state summary
 
-- Single BepInEx IL2CPP plugin DLL (`StfcGuffPort.dll`) installed via
+- Single BepInEx IL2CPP plugin DLL (`StfcMod.Managed.dll`) installed via
   BepInEx's standard plugin folder.
 - TOML config compatible with the existing
   `community_patch_settings.toml` so users (and `modconfig.pages.dev`) do not
@@ -95,7 +95,7 @@ Each category exits when:
 ### Phase 6 — Packaging + release prep
 
 - BepInEx-bundled zip, install instructions.
-- GitHub Actions release workflow producing `StfcGuffPort.zip` and
+- GitHub Actions release workflow producing `StfcMod.Managed.zip` and
   `SHA256SUMS.txt`.
 - `docs/install.md` aimed at end users.
 

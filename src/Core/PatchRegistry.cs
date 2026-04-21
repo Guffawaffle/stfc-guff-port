@@ -1,4 +1,4 @@
-namespace StfcGuffPort.Core;
+namespace StfcMod.Managed.Core;
 
 /// <summary>
 /// Centralised owner of HarmonyX patches. Every feature must go through this

@@ -1,4 +1,4 @@
-namespace StfcGuffPort.Core;
+namespace StfcMod.Managed.Core;
 
 /// <summary>
 /// A user-visible feature in the mod (e.g. "zoom presets", "banner

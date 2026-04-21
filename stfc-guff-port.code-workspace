@@ -38,7 +38,7 @@
     "[csharp]": {
       "editor.defaultFormatter": "ms-dotnettools.csharp"
     },
-    "dotnet.defaultSolution": "src/StfcGuffPort.csproj",
+    "dotnet.defaultSolution": "src/StfcMod.Managed.csproj",
     "omnisharp.enableRoslynAnalyzers": true
   },
   "extensions": {

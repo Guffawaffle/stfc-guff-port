@@ -58,7 +58,7 @@ A greenfield rewrite is justified because:
 | Logging | **BepInEx logger** + a custom file sink writing `community_patch.log` | Preserve existing log filename; reuse existing on-disk log location |
 | HTTP / sync | **`HttpClient`** | Replaces cpr/libcurl |
 | Serialisation (sync) | **`System.Text.Json`** primarily; protobuf only if a target endpoint requires the existing schema | Reduce native-protobuf dependency |
-| Build | **`dotnet build`** with a single `StfcGuffPort.csproj` | Standard tooling |
+| Build | **`dotnet build`** with a single `StfcMod.Managed.csproj` | Standard tooling |
 | Tests | **xUnit** for pure logic (key parser, TOML round-trip, banner-list parsing); manual runtime verification for patches | Low ceremony |
 
 ### Why MinHook is fallback rather than primary architecture

@@ -1,4 +1,4 @@
-namespace StfcGuffPort.Config;
+namespace StfcMod.Managed.Config;
 
 /// <summary>
 /// Resolved, in-memory configuration state. Keys are organised by TOML

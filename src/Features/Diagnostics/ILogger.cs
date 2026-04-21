@@ -1,4 +1,4 @@
-namespace StfcGuffPort.Features.Diagnostics;
+namespace StfcMod.Managed.Features.Diagnostics;
 
 /// <summary>
 /// Severity ordering matches spdlog's: lower = more verbose. The audit's

@@ -12,7 +12,7 @@ so we do not lose them.
 
 - **Why it matters:** BepInEx 6 IL2CPP is in active development; pre-release
   builds drift.
-- **Current pin (Phase B, see `src/StfcGuffPort.csproj`):**
+- **Current pin (Phase B, see `src/StfcMod.Managed.csproj`):**
   - `BepInEx.Unity.IL2CPP` `6.0.0-be.725`
   - `BepInEx.PluginInfoProps` `2.1.0`
   - `Il2CppInterop.Common` / `Il2CppInterop.Runtime` `1.5.0-ci.620`
@@ -28,7 +28,7 @@ so we do not lose them.
 
 - **Why it matters:** Must round-trip user configs from `modconfig.pages.dev`
   exactly.
-- **Decision (Phase B):** Tomlyn `0.17.0`. Pinned in `src/StfcGuffPort.csproj`.
+- **Decision (Phase B):** Tomlyn `0.17.0`. Pinned in `src/StfcMod.Managed.csproj`.
   Loads via `Toml.TryToModel`, flattened by `TomlConfigLoader` into the
   `ConfigState` dict; written back by `RuntimeVarsWriter`.
 - **Status:** Builds. Round-trip against the live `community_patch_settings.toml`

@@ -12,5 +12,5 @@
   "files.associations": {
     "*.toml": "toml"
   },
-  "dotnet.defaultSolution": "src/StfcGuffPort.csproj"
+  "dotnet.defaultSolution": "src/StfcMod.Managed.csproj"
 }

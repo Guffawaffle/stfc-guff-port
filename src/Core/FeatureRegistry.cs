@@ -1,7 +1,7 @@
-using StfcGuffPort.Config;
-using StfcGuffPort.Features.Diagnostics;
+using StfcMod.Managed.Config;
+using StfcMod.Managed.Features.Diagnostics;
 
-namespace StfcGuffPort.Core;
+namespace StfcMod.Managed.Core;
 
 /// <summary>
 /// Tracks every feature registered by the plugin and decides — based on
@@ -38,8 +38,8 @@ public sealed class FeatureRegistry
     public int InstallAll(ConfigState config, PatchRegistry patches, ILogger log)
     {
         var installed = 0;
-        var total     = _features.Count;
-        var index     = 0;
+        var total = _features.Count;
+        var index = 0;
 
         foreach (var feature in _features)
         {

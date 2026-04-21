@@ -1,4 +1,4 @@
-namespace StfcGuffPort.Interop;
+namespace StfcMod.Managed.Interop;
 
 /// <summary>
 /// Single source of truth for IL2CPP type and method lookups. Every feature

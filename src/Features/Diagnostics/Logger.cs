@@ -3,7 +3,7 @@ using System.Text;
 using BepInExLogger = BepInEx.Logging.ManualLogSource;
 using BepInExLogLevel = BepInEx.Logging.LogLevel;
 
-namespace StfcGuffPort.Features.Diagnostics;
+namespace StfcMod.Managed.Features.Diagnostics;
 
 /// <summary>
 /// File + BepInEx dual-sink logger. Writes <c>community_patch.log</c> in the

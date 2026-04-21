@@ -1,7 +1,7 @@
 using Tomlyn;
 using Tomlyn.Model;
 
-namespace StfcGuffPort.Config;
+namespace StfcMod.Managed.Config;
 
 /// <summary>
 /// Loads <c>community_patch_settings.toml</c> from the game folder, merges

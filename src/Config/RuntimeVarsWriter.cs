@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace StfcGuffPort.Config;
+namespace StfcMod.Managed.Config;
 
 /// <summary>
 /// Writes the resolved <see cref="ConfigState"/> back out as
