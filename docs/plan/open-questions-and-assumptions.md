@@ -131,7 +131,35 @@ plugin folder?
 - **Why it matters:** Existing tooling and user habits.
 - **Best hypothesis:** Yes — write to the game folder regardless of where the
   plugin lives.
-- **How to validate:** Verify on first plugin load.
+- **Status:** Verified 2026-04-21 on first in-game plugin load. Logger writes
+  `community_patch.log` to `Paths.GameRootPath` and `RuntimeVarsWriter` writes
+  `community_patch_runtime.vars` next to it. `*_parsed.toml` echo not yet
+  implemented (C4 in parity matrix).
+
+### Q33 — How do we deal with the Il2CppInterop cold-start cost on the user's first launch (and on every game patch)?
+
+- **Why it matters:** First launch after install or after a Scopely game
+  update triggers BepInEx's `Il2CppInteropGen` which dumps the entire
+  `GameAssembly.dll` into managed proxy assemblies. Observed cost on this
+  machine: ~25 s wall time, hundreds of MB written under `BepInEx/interop/`.
+  Subsequent launches reuse the cache (fingerprint of `GameAssembly.dll`)
+  and pay no cost.
+- **Best hypothesis (plan, not yet implemented):**
+  1. Ship pre-generated interop assemblies in the release zip, keyed by
+     game build version, so the first launch on a known game build is
+     instant.
+  2. Provide an opt-in override (env var or TOML key) so the user can force
+     `Il2CppInteropGen` to run anyway — both as an escape hatch when the
+     shipped cache is stale and to cover the case where the maintainer
+     hasn't published a cache for a brand-new game build yet.
+  3. Surface a single early `Plugin.Load()` info line that prints
+     "Generating IL2CPP interop assemblies (one-time, ~30s)" so the user
+     knows the game hasn't hung.
+- **Status:** Not implemented. Acceptable for personal use right now;
+  revisit before any wider distribution.
+- **How to validate:** Stage a release zip with a pre-generated cache,
+  install onto a clean game folder, launch, confirm `LogOutput.log` reuses
+  the cache rather than running the full `Il2CppInteropGen` block.
 
 ## Notifications
 

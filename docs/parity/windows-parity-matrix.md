@@ -18,17 +18,17 @@ to its target landing zone in this rewrite.
 
 | ID | Feature | Target area | Parity | Complexity | Risk | Deps | Status |
 |---|---|---|---|---|---|---|---|
-| B1 | Auto-load on game start | `Bootstrap/` (BepInEx plugin manifest) | Redesign | Low | Low | BepInEx IL2CPP installed in game | not started |
-| B2 | Process / target filter | `Bootstrap/` BepInEx target config | Redesign | Low | Low | BepInEx config | not started |
-| B3 | Patch installer orchestration | `Core/PatchRegistry` + `Core/FeatureRegistry` | Behavioural | Med | Med | HarmonyX | not started |
-| B4 | Per-subsystem enable flags | `Config/ModConfig` `[patches]` block | Exact | Low | Low | Config loader | not started |
-| C1 | Load `community_patch_settings.toml` | `Config/TomlConfigLoader` | Exact | Low | Low | Tommy/Tomlyn | not started |
-| C2 | Hardcoded defaults | `Config/Defaults` | Exact | Low | Low | — | not started |
+| B1 | Auto-load on game start | `Bootstrap/` (BepInEx plugin manifest) | Redesign | Low | Low | BepInEx IL2CPP installed in game | done (verified 2026-04-21) |
+| B2 | Process / target filter | `Bootstrap/` BepInEx target config | Redesign | Low | Low | BepInEx config | done (verified 2026-04-21, BepInEx attaches via `winhttp.dll` proxy in game folder; no other host loads the plugin) |
+| B3 | Patch installer orchestration | `Core/PatchRegistry` + `Core/FeatureRegistry` | Behavioural | Med | Med | HarmonyX | scaffolded (no features registered yet) |
+| B4 | Per-subsystem enable flags | `Config/ModConfig` `[patches]` block | Exact | Low | Low | Config loader | done (verified 2026-04-21, `FeatureRegistry.InstallAll` reads `[patches].<id>`) |
+| C1 | Load `community_patch_settings.toml` | `Config/TomlConfigLoader` | Exact | Low | Low | Tommy/Tomlyn | done (verified 2026-04-21) |
+| C2 | Hardcoded defaults | `Config/Defaults` | Exact | Low | Low | — | done (verified 2026-04-21) |
 | C3 | Auto-create empty TOML | `Config/TomlConfigLoader` | Exact | Low | Low | C1 | not started |
 | C4 | Parsed echo `*_parsed.toml` | `Config/TomlConfigLoader` | Exact | Low | Low | C1 | not started |
-| C5 | `community_patch_runtime.vars` | `Config/RuntimeVarsWriter` | Exact | Low | Low | C1 | not started |
-| G4 | Per-subsystem patch toggles | `Core/PatchRegistry` honours `[patches]` flags | Exact | Low | Low | B4 | not started |
-| D1 | File log | `Features/Diagnostics/Logger` (BepInEx logger sink → `community_patch.log`) | Behavioural | Low | Low | BepInEx | not started |
+| C5 | `community_patch_runtime.vars` | `Config/RuntimeVarsWriter` | Exact | Low | Low | C1 | done (verified 2026-04-21, 7192 bytes regenerated) |
+| G4 | Per-subsystem patch toggles | `Core/PatchRegistry` honours `[patches]` flags | Exact | Low | Low | B4 | done (verified 2026-04-21, see B4) |
+| D1 | File log | `Features/Diagnostics/Logger` (BepInEx logger sink → `community_patch.log`) | Behavioural | Low | Low | BepInEx | done (verified 2026-04-21) |
 
 ## P0 — Hotkeys (the largest user-visible surface)
 
