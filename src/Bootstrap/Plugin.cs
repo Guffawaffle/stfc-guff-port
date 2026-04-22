@@ -2,7 +2,13 @@ using BepInEx;
 using BepInEx.Unity.IL2CPP;
 using StfcMod.Managed.Config;
 using StfcMod.Managed.Core;
+using StfcMod.Managed.Features.Camera;
+using StfcMod.Managed.Features.Combat;
 using StfcMod.Managed.Features.Diagnostics;
+using StfcMod.Managed.Features.Fleet;
+using StfcMod.Managed.Features.Input;
+using StfcMod.Managed.Features.Sync;
+using StfcMod.Managed.Features.UI;
 
 namespace StfcMod.Managed.Bootstrap;
 
@@ -85,11 +91,46 @@ public sealed class Plugin : BasePlugin
         _log.Info("=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=");
         _log.Info("");
 
-        _patches = new PatchRegistry();
+        _patches = new PatchRegistry(PluginMetadata.PluginGuid, _log);
         _features = new FeatureRegistry();
 
-        // Phase B: no real features registered yet. Phase C will add the
-        // first one (transition_time, audit U8) end-to-end.
+        // Track 1 (RV1): a tiny probe to prove HarmonyX + Il2CppInterop
+        // attach on the live game. Gated by [patches] testpatches; users
+        // can flip it off without rebuilding.
+        _features.Register(new HarmonyProbeFeature(_log));
+
+        // Runtime introspection driver. No-op unless the user adds
+        // [introspect].dump_types or .list_namespaces. Used by
+        // `ax-managed find` to peek at live IL2CPP types without
+        // recompiling the mod.
+        _features.Register(new IntrospectFeature(_log, _config!));
+
+        // Minimal managed analogue of the reference live_debug deployment
+        // event hooks. No-op unless [debug] live_query = true.
+        _features.Register(new DeploymentEventTraceFeature(_log, _config!));
+
+        // Phase B scaffold: one stub per [patches] key. Each stub does a
+        // resolve-only survey of the IL2CPP type/method names the C++
+        // reference mod hooks (mods/src/patches/parts/*.cc) so we can see
+        // up-front, in community_patch.log, which targets survived the
+        // latest game update. No behavioural patches are installed yet —
+        // those are wired feature-by-feature in Phase C/D.
+        _features.Register(new ZoomHooksFeature(_log));
+        _features.Register(new PanHooksFeature(_log));
+        _features.Register(new UiScaleHooksFeature(_log));
+        _features.Register(new ToastBannerHooksFeature(_log));
+        _features.Register(new ChatPatchesFeature(_log, _config!));
+        _features.Register(new MiscPatchesFeature(_log));
+        _features.Register(new ResolutionListFixFeature(_log));
+        _features.Register(new FreeResizeHooksFeature(_log));
+        _features.Register(new ImproveResponsivenessHooksFeature(_log));
+        _features.Register(new BuffFixHooksFeature(_log, _config!));
+        _features.Register(new ObjectTrackerFeature(_log));
+        _features.Register(new TempCrashFixesFeature(_log));
+        _features.Register(new FleetArrivalHooksFeature(_log));
+        _features.Register(new HotkeyHooksFeature(_log, _config!));
+        _features.Register(new SyncPatchesFeature(_log));
+
         if (_features.All.Count == 0)
         {
             _log.Info("No features installed yet (Phase B).");
@@ -98,7 +139,7 @@ public sealed class Plugin : BasePlugin
         {
             _log.Info("Initializing code hooks:");
             var installed = _features.InstallAll(_config!, _patches, _log);
-            _log.Info($"Installed {installed} of {_features.All.Count} features.");
+            _log.Info($"Installed {installed} of {_features.All.Count} features ({_patches.AppliedCount} patches applied).");
         }
     }
 
@@ -112,6 +153,7 @@ public sealed class Plugin : BasePlugin
         {
             // best effort
         }
+        _patches?.Dispose();
         _log?.Dispose();
         return base.Unload();
     }

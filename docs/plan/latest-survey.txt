@@ -1,0 +1,481 @@
+
+Session marker: [2026-04-21 05:21:15.823] [default] [info] Initializing STFC Mod (Managed) (0.1.0)
+Install:        16/16 features, 1 patches applied
+Resolve total:  20/37
+Probe hits:     1
+
+
+[32;1mId                        [0m[32;1m Resolved[0m[32;1m Total[0m[32;1m Status[0m
+[32;1m--                        [0m [32;1m--------[0m [32;1m-----[0m [32;1m------[0m
+zoomhooks                         2     2 ok
+panhooks                          2     2 ok
+uiscalehooks                      2     2 ok
+toastbannerhooks                  2     2 ok
+chatpatches                       3     3 ok
+miscpatches                       2     4 partial
+resolutionlistfix                 1     1 ok
+freeresizehooks                   0     1 fail
+improveresponsivenesshooks        1     1 ok
+bufffixhooks                      1     1 ok
+objecttracker                     0    12 fail
+tempcrashfixes                    0     0 empty
+fleetarrivalhooks                 3     3 ok
+hotkeyhooks                       1     1 ok
+syncpatches                       0     2 fail
+
+Missing methods/types:
+
+[32;1mFeature        [0m[32;1m Kind  [0m[32;1m Detail[0m
+[32;1m-------        [0m [32;1m----  [0m [32;1m------[0m
+miscpatches     method Digit.Prime.Shop.ShopSummaryDirector.TryShowReveal
+                       (arity=?) - skip shop reveal sequence
+                       (always_skip_reveal_sequence)
+miscpatches     method Digit.Prime.Interstitial.InterstitialViewController.Show
+                        (arity=?) - disable_first_popup (experimental)
+freeresizehooks method Digit.Client.Utils.AspectRatioConstraintHandler.OnEnable
+                        (arity=?) - bypass aspect ratio enforcement
+objecttracker   method Digit.Prime.HUD.FleetBarViewController..ctor (arity=?)
+                       - tracked viewer
+objecttracker   method Digit.Prime.Chat.FullScreenChatViewController..ctor
+                       (arity=?) - tracked viewer
+objecttracker   method Digit.Prime.ObjectViewer.MiningObjectViewerWidget..ctor
+                       (arity=?) - tracked viewer
+objecttracker   method Digit.Prime.ObjectViewer.ArmadaObjectViewerWidget..ctor
+                       (arity=?) - tracked viewer
+objecttracker   method Digit.Prime.ObjectViewer.CelestialObjectViewerWidget..ct
+                       or (arity=?) - tracked viewer
+objecttracker   method Digit.Prime.ObjectViewer.HousingObjectViewerWidget..ctor
+                        (arity=?) - tracked viewer
+objecttracker   method Digit.Prime.ObjectViewer.MissionsObjectViewerWidget..cto
+                       r (arity=?) - tracked viewer
+objecttracker   method Digit.Prime.ObjectViewer.AllianceStarbaseObjectViewerWid
+                       get..ctor (arity=?) - tracked viewer
+objecttracker   method Digit.Prime.ObjectViewer.EmbassyObjectViewer..ctor
+                       (arity=?) - tracked viewer
+objecttracker   method Digit.Prime.ObjectViewer.StarNodeObjectViewerWidget..cto
+                       r (arity=?) - tracked viewer
+objecttracker   method Digit.Prime.Combat.PreScanTargetWidget..ctor (arity=?)
+                       - tracked viewer
+objecttracker   method Digit.Prime.Missions.UI.AnimatedRewardsScreenViewControl
+                       ler..ctor (arity=?) - tracked viewer
+syncpatches     method Digit.Platform.Models.EntityGroup.Parse (arity=?) -
+                       entity-group dispatch
+syncpatches     method Digit.Networking.RTC.RealtimeDataPayload.Parse
+                       (arity=?) - realtime payload entry point
+
+Live member dumps (per feature, type-grouped):
+
+  [freeresizehooks]
+    .ctor(IntPtr)
+    .ctor()
+    CallWindowProc(IntPtr, IntPtr, UInt32, IntPtr, IntPtr) -> IntPtr
+    FixResize(Int32, Rect) -> Rect
+    GetActiveWindow() -> IntPtr
+    GetClientRect(IntPtr, Rect&) -> Boolean
+    GetWindowRect(IntPtr, Rect&) -> Boolean
+    Initialise() -> Void
+    Reset() -> Void
+    SetWindowLong(IntPtr, Int32, IntPtr) -> IntPtr
+    SetWindowLong32(IntPtr, Int32, IntPtr) -> IntPtr
+    SetWindowLongPtr64(IntPtr, Int32, IntPtr) -> IntPtr
+    Update() -> Void
+    WndProc(IntPtr, UInt32, IntPtr, IntPtr) -> IntPtr
+    get_GWLP_WNDPROC() -> Int32
+    get_WMSZ_BOTTOM() -> Int32
+    get_WMSZ_LEFT() -> Int32
+    get_WMSZ_RIGHT() -> Int32
+    get_WMSZ_TOP() -> Int32
+    get_WM_SIZING() -> Int32
+    get__borderlessWindowHeight() -> Int32
+    get__borderlessWindowWidth() -> Int32
+    get__customWndProc() -> IntPtr
+    get__hMainWindow() -> IntPtr
+    ... (truncated; type has more than 24 members)
+
+  [miscpatches]
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    OnSectionEnterActivate(SectionStatus, SectionStorage, CheckFeedback&) -> Boolean
+    OnSectionEnterCheckReadyToActivate(SectionStatus, SectionStorage, CheckFeedback&) -> Boolean
+    OnSectionExitCheckIfPreviousOkToLeave(SectionStatus, SectionStorage, CheckFeedback&) -> Boolean
+    get_SemaphoreGameEvent() -> Int32
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    AboutToHide() -> Void
+    AboutToShow() -> Void
+    Awake() -> Void
+    CleanUpEventInterstitial() -> Void
+    Close() -> Void
+    CloseWhenReady() -> Void
+    CloseWhenSectionChangeComplete() -> IEnumerator
+    ContextReactiveEvent(Int32) -> Void
+    DisplayInterstitialOfType(InterstitialType) -> InterstitialBaseWidget
+    GetEventTimerWaitTime() -> Single
+    HandleCrisisTimerStarted(ITournament) -> Void
+    HideActiveInterstitial() -> Void
+    IsInterstitialTypeValid(InterstitialType) -> Boolean
+    OnAboutToReleaseCanvasContext() -> Void
+    OnDidBindCanvasContext() -> Void
+    RefreshContent() -> Void
+    SectionManagerOnOnSectionChangeCompleted(SectionStatus) -> Void
+    SpawnChildWidget(GameObject) -> GameObject
+    SpawnWidgetIfNecessary(InterstitialWidgetSpawnInfo&) -> Void
+    StopCloseCoroutine() -> Void
+    WaitForEventTimer(String) -> IEnumerator
+    ... (truncated; type has more than 24 members)
+
+  [objecttracker]
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    AboutToHideCanvasEventHandler(IVisibilityHandler, Object) -> Void
+    AboutToShowCanvasEventHandler(IVisibilityHandler, Object) -> Void
+    AutoselectFleet() -> Int32
+    Awake() -> Void
+    DidHideCanvasEventHandler(IVisibilityHandler, Object) -> Void
+    DidSelectPlayerFleetEventHandler(FleetPlayerData) -> Void
+    ElementAction(Int32) -> Void
+    GetGenericActionStatus(IActionData, ActionType, ActionBehaviour) -> ActionStatus
+    GetHailingFrequenciesPopupAnchor(Int32) -> RectTransform
+    GoBackBehaviour(SectionStatus, SectionNavHistory) -> SectionID
+    Internal_RebuildFleetAtlas() -> IEnumerator
+    IsIndexSelected(Int32) -> Boolean
+    OnAboutToReleaseCanvasContext() -> Void
+    OnDestroy() -> Void
+    OnDidBindCanvasContext() -> Void
+    OnDisable() -> Void
+    OnEnable() -> Void
+    OnLoadedSpriteAsset() -> Void
+    OnOverrideVisualElementChangedEventHandler(OverrideVisualsElementType) -> Void
+    OnPanelAboutToHide(Object) -> Void
+    OnPanelAboutToShow(Object) -> Void
+    ... (truncated; type has more than 24 members)
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    AboutToHide() -> Void
+    AboutToShow() -> Void
+    Awake() -> Void
+    CanvasControllerOnDidHideEventHandler(IVisibilityHandler, Object) -> Void
+    ChannelList_ChannelSelected(String) -> Void
+    HandleReactiveEvent(Int32) -> Void
+    HideAnimation() -> Void
+    InitialiseButtons() -> Void
+    InitialiseChannelList() -> Void
+    InitialiseTabBar() -> Void
+    MessageProcessed(Message) -> Void
+    NavZoomCameraCanZoom(Vector2, Vector2) -> Boolean
+    OnAboutToReleaseCanvasContext() -> Void
+    OnBackButtonClicked() -> Boolean
+    OnChannelBackButton_Clicked() -> Void
+    OnClickBlockButton() -> Void
+    OnClickJoinAllianceButton() -> Void
+    OnCloseSideChatClicked() -> Void
+    OnDidBindCanvasContext() -> Void
+    OnDidChangeSelectedTab(Int32, Object) -> Void
+    OnDisable() -> Void
+    ... (truncated; type has more than 24 members)
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    AbilityButtonClickedEventHandler(Int64, GenericButtonWidget, Boolean) -> Void
+    Awake() -> Void
+    BookmarkClickedEventHandler() -> Void
+    CanMineExclusiveMine() -> Boolean
+    CaptureMine() -> Void
+    Clear() -> Void
+    ClearContexts() -> Void
+    ContextChanged() -> Void
+    DeploymentEventsOnOnFleetsUpdatedEvent(List`1) -> Void
+    DockMine() -> Void
+    EngageTarget(TargetAction) -> Void
+    FleetStateChanged() -> Void
+    GetConfig(Boolean&) -> Il2CppReferenceArray`1
+    GetFallbackConfig() -> Il2CppReferenceArray`1
+    Hide(Boolean) -> Void
+    IsFleetAndMineNodeInteractable() -> Boolean
+    IsMineButtonInteractable(BattleTargetData) -> Boolean
+    MeetsGenerationRequirement() -> Boolean
+    MineClicked() -> Void
+    MineClickedInternal(ButtonResult) -> Void
+    MiningEventsOnMiningSlotDataStateChangeStateEvent(List`1) -> Void
+    ... (truncated; type has more than 24 members)
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    ArmadaReactiveEventHandler(Int32) -> Void
+    ArmadaTimerReactiveEventHandler(Int32) -> Void
+    Awake() -> Void
+    BattleTargetDataUpdatedEventHandler() -> Void
+    BookmarkClickedEventHandler() -> Void
+    CanJoinSoloArmada() -> Boolean
+    CannotDeployArena(FleetPlayerData) -> Boolean
+    Clear() -> Void
+    ClearContexts() -> Void
+    CloseListClickHandler() -> Void
+    ContextChanged() -> Void
+    CoursePlannedEventHandler(List`1) -> Void
+    FleetStateChanged() -> Void
+    GetConfig(Boolean&) -> Il2CppReferenceArray`1
+    GetFallbackConfig() -> Il2CppReferenceArray`1
+    HasJoinedArmada(FleetPlayerData) -> Boolean
+    HasTimeToReachArmada() -> Boolean
+    Hide(Boolean) -> Void
+    InstantStartArmadaButtonClickedHandler() -> Void
+    IsAllowedToJoinArmada(FleetPlayerData) -> Boolean
+    IsArrivalTooLate(FleetPlayerData) -> Boolean
+    ... (truncated; type has more than 24 members)
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    Awake() -> Void
+    BookMarkButtonClickedEventHandler() -> Void
+    Clear() -> Void
+    ContextChanged() -> Void
+    FleetStateChanged() -> Void
+    GetConfig(Boolean&) -> Il2CppReferenceArray`1
+    Hide(Boolean) -> Void
+    OnCalculateRelocationPathFinish(PathFinderResultData, Int32) -> Void
+    OnDidBindContext() -> Void
+    OnRelocateButtonClicked() -> Void
+    Show() -> Void
+    SubscribeToEvents() -> Void
+    UnsubscribeFromEvents() -> Void
+    Update() -> Void
+    UpdateResourceAmount() -> Void
+    get__allianceProfile() -> AllianceProfile
+    get__bookmarkWidget() -> BookmarkWidget
+    get__celestialObjectLocaleSettings() -> CelestialObjectViewerLocaleSettings
+    get__housingSlotStatusParameterInfo() -> AnimatorParameterInfo
+    get__housingSlotStatusParameterNameHash() -> Int32
+    get__insideRelocationRange() -> Boolean
+    ... (truncated; type has more than 24 members)
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    BookmarkClickedEventHandler() -> Void
+    Clear() -> Void
+    ClearContexts() -> Void
+    ContextChanged() -> Void
+    DoBaseRelocation() -> Void
+    DoFleetsSupportRelocation() -> Boolean
+    FleetStateChanged() -> Void
+    GetConfig(Boolean&) -> Il2CppReferenceArray`1
+    GetLockState(QuickScanPlanetResult) -> LockState
+    GetStarbaseSlots(TreeNode) -> Int32
+    IsPlayerTooLowLevelForRelocate(QuickScanPlanetResult) -> Boolean
+    MoveClicked() -> Void
+    OnQuickScanError(GSError) -> Void
+    OnQuickScanSuccess(QuickScanAbstractData) -> Void
+    ReleaseResources(Boolean) -> Void
+    ScanPlanet() -> Void
+    Show() -> Void
+    SubscribeEvents() -> Void
+    UnsubscribeEvents() -> Void
+    UpdateArenaLockText() -> Void
+    UpdateHousingSlotState(HousingSlotState) -> Void
+    ... (truncated; type has more than 24 members)
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    Awake() -> Void
+    BookmarkClickedEventHandler() -> Void
+    CalculateTargetPosition() -> Vector3
+    Clear() -> Void
+    ClearContexts() -> Void
+    ContextChanged() -> Void
+    FleetStateChanged() -> Void
+    GetConfig(Boolean&) -> Il2CppReferenceArray`1
+    Hide(Boolean) -> Void
+    OnAboutToReleaseContext() -> Void
+    OnDidBindContext() -> Void
+    OnGetMissionsError(GSError) -> Void
+    OnGetMissionsSuccess(List`1) -> Void
+    OnSetCourseClick() -> Void
+    OnSetCourseResponse(Int64, Boolean, Boolean, CourseData) -> Void
+    OnTolledSetCourseClick() -> Void
+    OnViewMissionClick() -> Void
+    ReleaseResources(Boolean) -> Void
+    SetTooltip(FleetPlayerData) -> Void
+    ShouldVisitButtonBeInteractable() -> Boolean
+    Show() -> Void
+    ... (truncated; type has more than 24 members)
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    BattleTargetDataUpdatedEventHandler() -> Void
+    BookmarkButtonClickedEventHandler() -> Void
+    Clear() -> Void
+    FleetStateChanged() -> Void
+    GetConfig(Boolean&) -> Il2CppReferenceArray`1
+    Hide(Boolean) -> Void
+    OnAllianceArmadasUpdatedEventHandler() -> Void
+    OnDidBindContext() -> Void
+    OnRecallButtonClicked() -> Void
+    OnStationButtonClicked() -> Void
+    Refresh(Boolean) -> Void
+    SetRecallButton() -> Void
+    SubscribeToEvents() -> Void
+    UnsubscribeFromEvents() -> Void
+    _OnRecallButtonClicked_b__26_0(Boolean) -> Void
+    get__allianceEmblem() -> ImageSelector
+    get__allianceName() -> TextLocalizer
+    get__allianceProfile() -> AllianceProfile
+    get__allianceProfileWidget() -> AllianceProfileWidget
+    get__allianceStarbaseLocaleSettings() -> AllianceStarbaseLocaleSettings
+    get__battleTargetData() -> BattleTargetData
+    ... (truncated; type has more than 24 members)
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    BookmarkClickedEventHandler() -> Void
+    Clear() -> Void
+    ClearContexts() -> Void
+    ContextChanged() -> Void
+    FleetStateChanged() -> Void
+    GetConfig(Boolean&) -> Il2CppReferenceArray`1
+    Hide(Boolean) -> Void
+    OnAboutToReleaseContext() -> Void
+    ReleaseResources(Boolean) -> Void
+    Show() -> Void
+    SubscribeEvents() -> Void
+    UnsubscribeEvents() -> Void
+    ViewEmbassayOnClickEventHandler() -> Void
+    get__bookmarkWidget() -> BookmarkWidget
+    get__embassyButtonLocaleText() -> LocaleTextContext
+    get__isActive() -> Boolean
+    get__territoryContext() -> TerritoryContext
+    get__territoryInfoWidget() -> TerritoryInfoWidget
+    get__territoryOwnerWidget() -> TerritoryOwnerStatusBaseWidget
+    get__territoryTakeoverWidget() -> TerritoryTakeoverStatusBaseWidget
+    get__viewEmbassyButton() -> GenericButtonWidget
+    ... (truncated; type has more than 24 members)
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    AbilityButtonClickedEventHandler(Int64, GenericButtonWidget, Boolean) -> Void
+    Awake() -> Void
+    BindAbilityButtonsWidget(FleetPlayerData, GalaxyNode&, Boolean) -> Void
+    BindLockText(LocaleTextContext, LocaleTextContext) -> Void
+    BindRegionalText(LocaleTextContext, LocaleTextContext) -> Void
+    BindRewards(GameActivitySpec) -> Void
+    BookmarkClickedEventHandler() -> Void
+    CannotBeDeployedToArena(FleetPlayerData) -> Boolean
+    Clear() -> Void
+    ClearContexts() -> Void
+    ClearTooltips() -> Void
+    CloseRewardsButtonClickedEventHandler() -> Void
+    ContextChanged() -> Void
+    FleetStateChanged() -> Void
+    GetConfig(Boolean&) -> Il2CppReferenceArray`1
+    GetFallbackConfig() -> Il2CppReferenceArray`1
+    GetGalaxyArtID(GalaxyNode) -> Int64
+    GetInfoTranslationObject() -> IObjectViewerInfo
+    GetPositionAndTargetID(Nullable`1&, Int64&) -> Void
+    GetSystemGalaxyNode() -> GalaxyNode
+    HasAppropriateAbilities(GalaxyNode&, Il2CppStructArray`1, FleetPlayerData) -> Boolean
+    ... (truncated; type has more than 24 members)
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    AbilityButtonClickedEventHandler(Int64, GenericButtonWidget, Boolean) -> Void
+    AddToQueueButtonState() -> Void
+    ArmadaButtonClickedEventHandler() -> Void
+    ArmadaTimerReactiveEventHandler(Int32) -> Void
+    Awake() -> Void
+    BattleTargetData_Updated() -> Void
+    BindDataContext(IDataContextProvider, Object) -> Void
+    BookmarkClickedEventHandler() -> Void
+    CheckTargetRarity() -> Void
+    Clear() -> Void
+    ClearContexts() -> Void
+    ClearPreScanCourse() -> Void
+    ContextChanged() -> Void
+    CreateArmada() -> Void
+    CreateArmadaInternal(Int64, Boolean) -> Void
+    DataVerifyFailed(GSError) -> Void
+    DataVerifySuccess(Boolean) -> Void
+    DeploymentEvents_OnCoursePlannedEvent(List`1) -> Void
+    DidShowCanvasEventHandler(IVisibilityHandler, Object) -> Void
+    FleetStateChanged() -> Void
+    GetActionCountContext(BattleTargetData) -> ActionCountContext
+    ... (truncated; type has more than 24 members)
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    AboutToHide() -> Void
+    AboutToShow() -> Void
+    Awake() -> Void
+    CanLocalize(ITournament) -> Boolean
+    GoBackToLastSection() -> Void
+    LeagueLogs() -> Void
+    LocalizeSubtitle(ITournament) -> Void
+    LocalizeTitle(ITournament) -> Void
+    LocalizeTitles(ITournament) -> Void
+    Logs() -> Void
+    OnAboutToReleaseCanvasContext() -> Void
+    OnCanvasStateChanged(Int32) -> Void
+    OnCollectClicked() -> Void
+    OnCollectComplete() -> Void
+    OnDestroy() -> Void
+    OnDidBindCanvasContext() -> Void
+    ReleaseContinueButton() -> Void
+    SetRevealAnimation(ITournament) -> Void
+    SetUpContinueButton() -> Void
+    ShowRewards() -> Void
+    SpeedUpAnimations() -> Void
+    ... (truncated; type has more than 24 members)
+
+  [syncpatches]
+    .ctor()
+    .ctor(EntityGroup)
+    .ctor(IntPtr)
+    .ctor()
+    CalculateSize() -> Int32
+    Clone() -> EntityGroup
+    Equals(Object) -> Boolean
+    Equals(EntityGroup) -> Boolean
+    GetHashCode() -> Int32
+    MergeFrom(EntityGroup) -> Void
+    MergeFrom(CodedInputStream) -> Void
+    Method_Private_Virtual_Final_New_get_MessageDescriptor_0() -> MessageDescriptor
+    ToString() -> String
+    WriteTo(CodedOutputStream) -> Void
+    get_Descriptor() -> MessageDescriptor
+    get_Group() -> ByteString
+    get_GroupFieldNumber() -> Int32
+    get_Parser() -> MessageParser`1
+    get_Type() -> Type
+    get_TypeFieldNumber() -> Int32
+    get__parser() -> MessageParser`1
+    get__unknownFields() -> UnknownFieldSet
+    get_group_() -> ByteString
+    get_type_() -> Type
+    ... (truncated; type has more than 24 members)
+    .ctor()
+    .ctor(IntPtr)
+    .ctor()
+    get_ChannelId() -> String
+    get_Data() -> String
+    get_DataType() -> String
+    get_InstanceId() -> Int32
+    get_InstanceIdJson() -> Int32
+    get_Source() -> String
+    get_Target() -> String
+    get_Timestamp() -> DateTime
+    get__ChannelId_k__BackingField() -> String
+    get__DataType_k__BackingField() -> String
+    get__Data_k__BackingField() -> String
+    get__InstanceIdJson_k__BackingField() -> Int32
+    get__Source_k__BackingField() -> String
+    get__Target_k__BackingField() -> String
+    get__Timestamp_k__BackingField() -> DateTime
+    set_ChannelId(String) -> Void
+    set_Data(String) -> Void
+    set_DataType(String) -> Void
+    set_InstanceIdJson(Int32) -> Void
+    set_Source(String) -> Void
+    set_Target(String) -> Void
+    ... (truncated; type has more than 24 members)

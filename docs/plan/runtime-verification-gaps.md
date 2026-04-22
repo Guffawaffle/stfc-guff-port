@@ -13,7 +13,7 @@ prerequisite.
 
 | ID | Gap | Why source is insufficient | Suggested validation | Status |
 |---|---|---|---|---|
-| RV1 | Does HarmonyX successfully patch `NavigationZoom::Update` via Il2CppInterop on the current STFC build? | Per-frame IL2CPP method is regenerated with each game update; signatures may drift | Add a Harmony patch with a heartbeat log line and observe in `community_patch.log` | OPEN |
+| RV1 | Does HarmonyX successfully patch `NavigationZoom::Update` via Il2CppInterop on the current STFC build? | Per-frame IL2CPP method is regenerated with each game update; signatures may drift | Add a Harmony patch with a heartbeat log line and observe in `community_patch.log` | PARTIAL 2026-04-21 — `HarmonyProbeFeature` postfix on `Digit.Prime.LoadingScreen.TransitionManager.OnEnable` attached and fired (hit #1) post game-update; per-frame `NavigationZoom::Update` still unverified |
 | RV2 | Does setting `transition_time` actually affect transition durations now? | The patch may have stopped firing if the target signature changed; can't tell statically | Set `transition_time = 5.0`, confirm transitions take ~5s | OPEN |
 | RV3 | Does `disable_galaxy_chat` truly remove the tab post-update? | Chat tab type names may have changed | Toggle the flag, restart, confirm tab absent | OPEN |
 | RV4 | Does the banner type vocabulary (~33 names) still match what the game emits? | Game may have added/renamed banners | Log every emitted banner type for one play session, diff against known list | OPEN |
@@ -43,7 +43,7 @@ prerequisite.
 |---|---|---|
 | RV40 | Per-frame perf overhead of HarmonyX prefix on `ScreenManager::Update` | OPEN |
 | RV41 | Per-frame perf overhead of `NavigationZoom::Update` patch | OPEN |
-| RV42 | Order of patch installation vs game's own `Awake`/`OnEnable` for `TransitionManager` | OPEN |
+| RV42 | Order of patch installation vs game's own `Awake`/`OnEnable` for `TransitionManager` | VERIFIED 2026-04-21 — probe postfix logged hit #1, so chainloader installs the patch before `TransitionManager.OnEnable` runs |
 | RV43 | Whether banner suppression must occur in a prefix or a postfix to actually drop the toast | OPEN |
 | RV44 | ESC handler ordering — must we run before or after the game's `EscapeHandler` to suppress quit? | OPEN |
 
@@ -70,7 +70,7 @@ prerequisite.
 
 | ID | Assumption | Status |
 |---|---|---|
-| RV100 | BepInEx 6 IL2CPP loads cleanly in the current STFC build | VERIFIED 2026-04-21 — `6.0.0-be.725` in csproj, deployed `be.755` runtime; `LogOutput.log` shows `Loading [STFC Mod (Managed) 0.1.0]` |
+| RV100 | BepInEx 6 IL2CPP loads cleanly in the current STFC build | VERIFIED 2026-04-21 — `6.0.0-be.725` in csproj, deployed `be.755` runtime; `LogOutput.log` shows `Loading [STFC Mod (Managed) 0.1.0]`. Re-confirmed same day post game-update: interop assemblies auto-regenerated via Cpp2IL (Unity 6000.0.59f2 / .NET 6.0.7), `ErrorLog.log` empty, plugin loaded and probe fired |
 | RV101 | The TOML schema is byte-compatible — `modconfig.pages.dev` output works unchanged | VERIFIED 2026-04-21 — live `community_patch_settings.toml` parsed without warnings via Tomlyn |
 | RV102 | Existing user TOMLs do not depend on quirks of toml++ that Tomlyn rejects | VERIFIED 2026-04-21 — same load as RV101, no parser warnings |
 | RV103 | `community_patch.log` filename + location is what users expect (matches old mod) | VERIFIED 2026-04-21 — file written at `<game>\community_patch.log` in spdlog format |

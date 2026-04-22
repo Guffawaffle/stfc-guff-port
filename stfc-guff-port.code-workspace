@@ -39,7 +39,11 @@
       "editor.defaultFormatter": "ms-dotnettools.csharp"
     },
     "dotnet.defaultSolution": "src/StfcMod.Managed.csproj",
-    "omnisharp.enableRoslynAnalyzers": true
+    "omnisharp.enableRoslynAnalyzers": true,
+    "powershell.cwd": "stfc-guff-port (rewrite)",
+    "chat.tools.terminal.autoApprove": {
+      "Out-Null": true
+    }
   },
   "extensions": {
     "recommendations": [
