@@ -19,8 +19,12 @@ public static class PluginMetadata
     public const string PluginVersion = "0.1.0";
 
     public const string ConfigFileName = "community_patch_settings.toml";
+    public const string LegacyParsedConfigFileName = "community_patch_settings_parsed.toml";
     public const string LogFileName = "community_patch.log";
+    public const string LegacyRuntimeVarsName = "community_path_runtime.vars";
     public const string RuntimeVarsName = "community_patch_runtime.vars";
+    public const string DevCommandRequestFileName = "community_patch_dev_commands.jsonl";
+    public const string DevCommandResponseFileName = "community_patch_dev_responses.jsonl";
 }
 
 /// <summary>
@@ -48,7 +52,10 @@ public sealed class Plugin : BasePlugin
     {
         var logPath = Path.Combine(GameFolder, PluginMetadata.LogFileName);
         var tomlPath = Path.Combine(GameFolder, PluginMetadata.ConfigFileName);
+        var legacyParsedTomlPath = Path.Combine(GameFolder, PluginMetadata.LegacyParsedConfigFileName);
+        var legacyRuntimeVarsPath = Path.Combine(GameFolder, PluginMetadata.LegacyRuntimeVarsName);
         var varsPath = Path.Combine(GameFolder, PluginMetadata.RuntimeVarsName);
+        var configExists = File.Exists(tomlPath);
 
         _log = new Logger(Log, logPath);
 
@@ -69,6 +76,45 @@ public sealed class Plugin : BasePlugin
             var (state, warnings) = TomlConfigLoader.Load(tomlPath);
             _config = state;
             foreach (var w in warnings) _log.Warn(w);
+
+            if (!configExists)
+            {
+                try
+                {
+                    _log.Warn($"Creating {PluginMetadata.ConfigFileName} (default config file)");
+                    TomlConfigWriter.Write(tomlPath, state);
+                }
+                catch (Exception ex)
+                {
+                    _log.Error($"Could not write {PluginMetadata.ConfigFileName}", ex);
+                }
+            }
+
+            if (File.Exists(legacyParsedTomlPath))
+            {
+                try
+                {
+                    _log.Info($"Removing {PluginMetadata.LegacyParsedConfigFileName} (old parsed file)");
+                    File.Delete(legacyParsedTomlPath);
+                }
+                catch (Exception ex)
+                {
+                    _log.Error($"Could not remove {PluginMetadata.LegacyParsedConfigFileName}", ex);
+                }
+            }
+
+            if (File.Exists(legacyRuntimeVarsPath))
+            {
+                try
+                {
+                    _log.Info($"Removing {PluginMetadata.LegacyRuntimeVarsName} (old misspelled vars file)");
+                    File.Delete(legacyRuntimeVarsPath);
+                }
+                catch (Exception ex)
+                {
+                    _log.Error($"Could not remove {PluginMetadata.LegacyRuntimeVarsName}", ex);
+                }
+            }
 
             try
             {
@@ -109,6 +155,15 @@ public sealed class Plugin : BasePlugin
         // event hooks. No-op unless [debug] live_query = true.
         _features.Register(new DeploymentEventTraceFeature(_log, _config!));
 
+        // Debug-build-only live command queue. Lets ax-managed submit
+        // reflective queries and managed helper calls against the running
+        // game without rebuild/relaunch between probes.
+        _features.Register(new DevCommandFeature(
+            _log,
+            _config!,
+            Path.Combine(GameFolder, PluginMetadata.DevCommandRequestFileName),
+            Path.Combine(GameFolder, PluginMetadata.DevCommandResponseFileName)));
+
         // Phase B scaffold: one stub per [patches] key. Each stub does a
         // resolve-only survey of the IL2CPP type/method names the C++
         // reference mod hooks (mods/src/patches/parts/*.cc) so we can see
@@ -118,7 +173,7 @@ public sealed class Plugin : BasePlugin
         _features.Register(new ZoomHooksFeature(_log));
         _features.Register(new PanHooksFeature(_log));
         _features.Register(new UiScaleHooksFeature(_log));
-        _features.Register(new ToastBannerHooksFeature(_log));
+        _features.Register(new ToastBannerHooksFeature(_log, _config!));
         _features.Register(new ChatPatchesFeature(_log, _config!));
         _features.Register(new MiscPatchesFeature(_log));
         _features.Register(new ResolutionListFixFeature(_log));

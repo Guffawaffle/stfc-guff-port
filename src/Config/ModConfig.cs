@@ -30,6 +30,7 @@ public sealed class BuffsConfig
 public sealed class DebugConfig
 {
     public bool LiveQuery { get; init; } = false;
+    public bool DevCommands { get; init; } = false;
 }
 
 public sealed class ControlConfig
@@ -75,6 +76,7 @@ public sealed class PatchesConfig
 {
     public bool BuffFixHooks { get; init; } = true;
     public bool ChatPatches { get; init; } = true;
+    public bool DevCommands { get; init; } = true;
     public bool FreeResizeHooks { get; init; } = true;
     public bool HotkeyHooks { get; init; } = true;
     public bool ImproveResponsivenessHooks { get; init; } = true;

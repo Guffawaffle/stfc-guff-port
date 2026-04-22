@@ -49,4 +49,7 @@ public sealed class ConfigState
 
     public void Set(string section, string key, object? value)
         => GetOrAdd(section)[key] = value;
+
+    public bool Remove(string section, string key)
+        => Sections.TryGetValue(section, out var sec) && sec.Remove(key);
 }

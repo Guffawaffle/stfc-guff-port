@@ -51,6 +51,8 @@ public sealed class HotkeyHooksFeature : FeatureBase
         // Best-effort resolution; none are load-blocking. Failures
         // make their concerns silently no-op rather than tearing down
         // the whole hotkey system.
+        HubState.EnsureResolved(Log);
+        ChatHotkeys.EnsureResolved(Log);
         SectionNavigator.EnsureResolved(Log);
         FleetSelection.EnsureResolved(Log);
         ViewerManagement.EnsureResolved(Log);

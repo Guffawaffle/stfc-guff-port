@@ -269,6 +269,7 @@ public static class Defaults
         ("ui", "disable_toast_banners",       false),
         ("ui", "disable_veil_chat",           false),
         ("ui", "disabled_banner_types",       ""),
+        ("ui", "notify_banner_types",         ""),
         ("ui", "extend_donation_max",         80L),
     };
 }

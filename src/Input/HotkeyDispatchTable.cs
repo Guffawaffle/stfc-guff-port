@@ -46,14 +46,21 @@ internal static class HotkeyDispatchTable
         d.Register(new HotkeyAction("toggle_cargo_armada", TriggerMode.Down,
             () => ToggleBool(config, log, "ui", "show_armada_cargo", true)));
 
-        // ─── Space action primary ──────────────────────────────────
-        // Minimal parity slice: visible hostile pre-scan -> engage,
-        // selected navigation interaction -> set course. Like the C++
-        // router, this allows the original frame to continue.
-        d.Register(new HotkeyAction("action_primary", TriggerMode.Down,
-            () => ViewerManagement.HandleActionPrimary(log)
-                ? DispatchDecision.HandledAllowOriginal
-                : DispatchDecision.NotApplicable));
+        // ─── Log-level hotkeys ────────────────────────────────────
+        // Native parity: CTRL-SHIFT-F7..F12 change the active log
+        // threshold at runtime without consuming the frame.
+        d.Register(new HotkeyAction("log_off", TriggerMode.Down,
+            () => SetLogLevel(log, LogLevel.Off)));
+        d.Register(new HotkeyAction("log_error", TriggerMode.Down,
+            () => SetLogLevel(log, LogLevel.Error)));
+        d.Register(new HotkeyAction("log_warn", TriggerMode.Down,
+            () => SetLogLevel(log, LogLevel.Warn)));
+        d.Register(new HotkeyAction("log_info", TriggerMode.Down,
+            () => SetLogLevel(log, LogLevel.Info)));
+        d.Register(new HotkeyAction("log_debug", TriggerMode.Down,
+            () => SetLogLevel(log, LogLevel.Debug)));
+        d.Register(new HotkeyAction("log_trace", TriggerMode.Down,
+            () => SetLogLevel(log, LogLevel.Trace)));
 
         // ─── ActionView / rewards info panel ───────────────────────
         // Mirrors viewer_mgmt.cc::HandleActionView. This is an
@@ -65,16 +72,31 @@ internal static class HotkeyDispatchTable
                 ? DispatchDecision.HandledAllowOriginal
                 : DispatchDecision.NotApplicable));
 
+        d.Register(new HotkeyAction("show_ships", TriggerMode.Down,
+            () => FleetSelection.ShowShips(log)
+                ? DispatchDecision.HandledAllowOriginal
+                : DispatchDecision.NotApplicable));
+
         // ─── Panel toggles (TriggerSectionChange) ──────────────────
         // Map of TOML shortcut key → SectionID enum value name.
+        d.Register(new HotkeyAction("show_galaxy", TriggerMode.Down,
+            () => SectionNavigator.ChangeNavigationSection("Navigation_Galaxy", log)
+                ? DispatchDecision.HandledStop
+                : DispatchDecision.NotApplicable));
+        d.Register(new HotkeyAction("show_system", TriggerMode.Down,
+            () => SectionNavigator.ChangeNavigationSection("Navigation_System", log)
+                ? DispatchDecision.HandledStop
+                : DispatchDecision.NotApplicable));
+        d.Register(new HotkeyAction("show_bookmarks", TriggerMode.Down,
+            () => SectionNavigator.ViewBookmarks(log)
+                ? DispatchDecision.HandledStop
+                : DispatchDecision.NotApplicable));
+
         var panels = new (string toml, string sectionId)[]
         {
-            ("show_galaxy",          "Navigation_Galaxy"),
-            ("show_system",          "Navigation_System"),
             ("show_stationinterior", "Starbase_Interior"),
             ("show_stationexterior", "Starbase_Exterior"),
             ("show_qtrials",         "ChallengeSelection"),
-            ("show_bookmarks",       "Bookmarks_Main"),
             ("show_lookup",          "Bookmarks_Search_Coordinates"),
             ("show_refinery",        "Shop_Refining_List"),
             ("show_factions",        "Shop_MainFactions"),
@@ -118,6 +140,16 @@ internal static class HotkeyDispatchTable
         var next = !current;
         config.Set(section, key, next);
         log.Info($"[hotkeyhooks] {section}.{key} = {next}");
+        return DispatchDecision.HandledAllowOriginal;
+    }
+
+    private static DispatchDecision SetLogLevel(ILogger log, LogLevel level)
+    {
+        if (log is not Logger concreteLogger)
+            return DispatchDecision.NotApplicable;
+
+        concreteLogger.MinimumLevel = level;
+        concreteLogger.Info($"[hotkeyhooks] log level = {level}");
         return DispatchDecision.HandledAllowOriginal;
     }
 }

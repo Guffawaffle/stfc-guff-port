@@ -32,7 +32,26 @@ namespace StfcMod.Managed.Input;
 public sealed class HotkeyRouter
 {
     private const int EscapeKeyCode = 27;
-    private static readonly string[] s_routerShortcutKeys = { "set_hotkeys_disabled", "set_hotkeys_enabled", "quit" };
+    private static readonly string[] s_routerShortcutKeys =
+    {
+        "set_hotkeys_disabled",
+        "set_hotkeys_enabled",
+        "quit",
+        "action_primary",
+        "action_queue",
+        "select_current",
+        "show_chat",
+        "show_chatside1",
+        "show_chatside2",
+        "select_chatglobal",
+        "select_chatalliance",
+        "select_chatprivate",
+        "action_secondary",
+        "action_recall_cancel",
+        "action_recall",
+        "action_repair",
+        "action_queue_clear",
+    };
 
     private readonly ILogger _log;
     private readonly ConfigState _config;
@@ -86,6 +105,7 @@ public sealed class HotkeyRouter
         var shouldAllowOriginal = false;
 
         InputProbe.ResetCache();
+        DevCommandPlatform.Tick();
 
         // ─── 1. Always-on enable/disable meta-shortcuts ─────────────
         if (CheckShortcut("set_hotkeys_disabled"))
@@ -101,23 +121,29 @@ public sealed class HotkeyRouter
             return false;
         }
 
-        // ─── 2. Master enable gate ──────────────────────────────────
-        if (!_config.Get<bool>("control", "hotkeys_enabled", fallback: true))
+        var hotkeysEnabled = _config.Get<bool>("control", "hotkeys_enabled", fallback: true);
+        if (_config.Get<bool>("control", "use_scopely_hotkeys", fallback: false) && hotkeysEnabled)
             return true;
+
+        // ─── 2. Master enable gate ──────────────────────────────────
+        if (!hotkeysEnabled)
+            return true;
+
+        var isInChat = HubState.IsInChat();
 
         // ─── 2.5. Suppress hotkeys while typing in a focused TMP input ─
         // Mirrors the C++ Key::IsInputFocused() guard so typing in chat,
         // numeric slider fields, and similar UI text boxes does not fire
         // gameplay shortcuts. Escape clears focus instead of routing to the
         // exit-guard logic.
+        if (InputProbe.IsDown(EscapeKeyCode) && (InputProbe.IsInputFocused() || isInChat))
+        {
+            InputProbe.ClearInputFocus();
+            return false;
+        }
+
         if (InputProbe.IsInputFocused())
         {
-            if (InputProbe.IsDown(EscapeKeyCode))
-            {
-                InputProbe.ClearInputFocus();
-                return false;
-            }
-
             return true;
         }
 
@@ -128,6 +154,27 @@ public sealed class HotkeyRouter
             try { Win32.TerminateProcess(Win32.GetCurrentProcess(), 0); }
             catch (Exception ex) { _log.Error("[hotkeyhooks] TerminateProcess failed.", ex); }
             return false;
+        }
+
+        if (!isInChat)
+        {
+            if (CheckShortcut("select_current") && FleetSelection.SelectCurrent(_log))
+                return false;
+
+            var showChat = CheckShortcut("show_chat");
+            var showChatSide1 = CheckShortcut("show_chatside1");
+            var showChatSide2 = CheckShortcut("show_chatside2");
+            if (showChat || showChatSide1 || showChatSide2)
+                ChatHotkeys.HandleShowChat(showChatSide1 || showChatSide2, _log);
+        }
+        else
+        {
+            if (CheckShortcut("select_chatglobal") && ChatHotkeys.SelectChannelGlobal(_log))
+                return false;
+            if (CheckShortcut("select_chatalliance") && ChatHotkeys.SelectChannelAlliance(_log))
+                return false;
+            if (CheckShortcut("select_chatprivate") && ChatHotkeys.SelectChannelPrivate(_log))
+                return false;
         }
 
         // ─── 4. Ship selection 1..8 (owns its own double-tap state) ─
@@ -154,6 +201,61 @@ public sealed class HotkeyRouter
         if (dispatchDecision == DispatchDecision.HandledAllowOriginal)
         {
             shouldAllowOriginal = true;
+        }
+
+        if (InputProbe.IsDown(EscapeKeyCode) && ViewerManagement.DidHideViewers(_log))
+        {
+            return false;
+        }
+
+        var pressedActionPrimary = CheckShortcut("action_primary");
+        if ((pressedActionPrimary || InputProbe.IsDown(EscapeKeyCode)) && ViewerManagement.TryDismissRewardsScreen(_log))
+        {
+            return false;
+        }
+
+        var hasActionPrimary = pressedActionPrimary;
+
+        if (!isInChat && HubState.IsInSystemOrGalaxyOrStarbase())
+        {
+            var hasActionQueue = CheckShortcut("action_queue");
+            var hasActionSecondary = CheckShortcut("action_secondary");
+            var hasActionRecall = CheckShortcut("action_recall");
+            var hasActionRepair = CheckShortcut("action_repair");
+            var hasActionRecallCancel = CheckShortcut("action_recall_cancel");
+            var hasActionQueueClear = CheckShortcut("action_queue_clear");
+            var hadForcedPrimary = ViewerManagement.ConsumeForcedActionPrimary();
+            hasActionPrimary = hasActionPrimary || hadForcedPrimary;
+
+            if (hasActionPrimary || hasActionSecondary || hasActionQueue || hasActionRecall || hasActionRepair || hasActionRecallCancel || hasActionQueueClear)
+            {
+                if (hasActionQueueClear)
+                {
+                    if (FleetSelection.ClearQueue(_log))
+                    {
+                        shouldAllowOriginal = true;
+                    }
+                }
+                else if (hasActionRecallCancel && FleetSelection.CancelWarp(_log))
+                {
+                    shouldAllowOriginal = true;
+                }
+                else
+                {
+                    if (ViewerManagement.HandleSpaceActions(hasActionPrimary, hasActionSecondary, hasActionQueue, hadForcedPrimary, _log))
+                    {
+                        shouldAllowOriginal = true;
+                    }
+                    else if (hasActionRecall && FleetSelection.RecallCurrent(_log))
+                    {
+                        shouldAllowOriginal = true;
+                    }
+                    else if (hasActionRepair && FleetSelection.RepairCurrent(_log))
+                    {
+                        shouldAllowOriginal = true;
+                    }
+                }
+            }
         }
 
         ViewerManagement.TickInfoPending(_log);

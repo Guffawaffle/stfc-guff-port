@@ -15,16 +15,24 @@ namespace StfcMod.Managed.Input;
 public static class ViewerManagement
 {
     private const int InfoPendingFrames = 5;
+    private const int HullTypeAny = -1;
+    private const int HullTypeArmadaTarget = 5;
 
+    private static Type? s_objectViewerBaseWidgetType;
     private static Type? s_preScanTargetWidgetType;
+    private static Type? s_armadaObjectViewerWidgetType;
+    private static Type? s_battleTargetDataType;
+    private static Type? s_actionQueueManagerType;
     private static Type? s_miningObjectViewerWidgetType;
     private static Type? s_starNodeObjectViewerWidgetType;
+    private static Type? s_animatedRewardsScreenType;
     private static Type? s_setCourseWidgetType;
     private static Type? s_rewardsButtonWidgetType;
     private static Type? s_scanEngageButtonsWidgetType;
     private static Type? s_navigationInteractionUiControllerType;
     private static Type? s_visibilityControllerType;
     private static Type? s_semaphoreButtonListenerType;
+    private static Type? s_genericButtonContextType;
     private static Type? s_componentType;
     private static Type? s_behaviourType;
     private static Type? s_gameObjectType;
@@ -33,24 +41,48 @@ public static class ViewerManagement
     private static MethodInfo? s_findObjectsOfType;
     private static MethodInfo? s_findObjectsOfTypeAll;
     private static MethodInfo? s_il2cppTypeFrom;
+    private static object? s_objectViewerBaseWidgetIl2cppType;
     private static object? s_preScanTargetWidgetIl2cppType;
+    private static object? s_armadaObjectViewerIl2cppType;
     private static object? s_miningObjectViewerIl2cppType;
     private static object? s_starNodeObjectViewerIl2cppType;
+    private static object? s_animatedRewardsScreenIl2cppType;
     private static object? s_navigationInteractionIl2cppType;
+    private static MethodInfo? s_objectViewerGetVisibilityController;
+    private static MethodInfo? s_objectViewerHideAllViewers;
+    private static MethodInfo? s_actionQueueManagerGetInstance;
+    private static MethodInfo? s_actionQueueIsUnlocked;
     private static MethodInfo? s_preScanGetVisibilityController;
+    private static MethodInfo? s_preScanGetBattleTargetData;
+    private static MethodInfo? s_preScanGetAddToQueueButtonWidget;
+    private static MethodInfo? s_preScanGetArmadaAttackButton;
     private static MethodInfo? s_preScanGetRewardsButtonWidget;
     private static MethodInfo? s_preScanGetScanEngageButtonsWidget;
+    private static MethodInfo? s_preScanOnAddToQueueClicked;
+    private static MethodInfo? s_preScanOnArmadaAttackButtonClick;
     private static MethodInfo? s_miningGetVisibilityController;
+    private static MethodInfo? s_miningGetScanEngageButtonsWidget;
     private static MethodInfo? s_miningMineClicked;
+    private static MethodInfo? s_armadaGetJoinContext;
+    private static MethodInfo? s_armadaValidateThenJoinArmada;
     private static MethodInfo? s_starNodeContextGetter;
     private static MethodInfo? s_starNodeInitiateWarp;
+    private static MethodInfo? s_starNodeOnViewButtonActivation;
     private static MethodInfo? s_rewardsGetRewardsController;
+    private static MethodInfo? s_rewardsGoBackToLastSection;
+    private static MethodInfo? s_rewardsIsActive;
+    private static MethodInfo? s_battleTargetGetTargetFleetDeployedData;
+    private static MethodInfo? s_fleetDeployedGetHull;
+    private static MethodInfo? s_hullSpecGetType;
     private static MethodInfo? s_scanEngageOnEngageButtonClicked;
+    private static MethodInfo? s_scanEngageOnArmadaButtonClicked;
+    private static MethodInfo? s_scanEngageOnScanButtonClicked;
     private static MethodInfo? s_navigationGetSetCourseWidget;
     private static MethodInfo? s_navigationGetContainer;
     private static MethodInfo? s_navigationOnSetCourseButtonClick;
     private static MethodInfo? s_setCourseWidgetGetIsVisible;
     private static MethodInfo? s_setCourseWidgetGetSetCourseButton;
+    private static MethodInfo? s_genericButtonContextGetInteractable;
     private static MethodInfo? s_semaphoreButtonGetInteractable;
     private static MethodInfo? s_semaphoreButtonGetButton;
     private static MethodInfo? s_componentGetGameObject;
@@ -62,21 +94,28 @@ public static class ViewerManagement
     private static bool s_resolveAttempted;
     private static bool s_ready;
     private static int s_showInfoPending;
+    private static bool s_forceActionPrimaryNextFrame;
 
     public static bool EnsureResolved(ILogger log)
     {
         if (s_resolveAttempted) return s_ready;
         s_resolveAttempted = true;
 
+        s_objectViewerBaseWidgetType = Il2CppLookup.FindType("Digit.Prime.ObjectViewer.ObjectViewerBaseWidget", "ObjectViewerBaseWidget");
         s_preScanTargetWidgetType = Il2CppLookup.FindType("Digit.Prime.Combat.PreScanTargetWidget", "PreScanTargetWidget");
+        s_armadaObjectViewerWidgetType = Il2CppLookup.FindType("Digit.Prime.ObjectViewer.ArmadaObjectViewerWidget", "ArmadaObjectViewerWidget");
+        s_battleTargetDataType = Il2CppLookup.FindType("Digit.PrimeServer.Models.BattleTargetData", "BattleTargetData");
+        s_actionQueueManagerType = Il2CppLookup.FindType("Prime.ActionQueue.ActionQueueManager", "ActionQueueManager");
         s_miningObjectViewerWidgetType = Il2CppLookup.FindType("Digit.Prime.ObjectViewer.MiningObjectViewerWidget", "MiningObjectViewerWidget");
         s_starNodeObjectViewerWidgetType = Il2CppLookup.FindType("Digit.Prime.ObjectViewer.StarNodeObjectViewerWidget", "StarNodeObjectViewerWidget");
+        s_animatedRewardsScreenType = Il2CppLookup.FindType("Digit.Prime.Missions.UI.AnimatedRewardsScreenViewController", "AnimatedRewardsScreenViewController");
         s_setCourseWidgetType = Il2CppLookup.FindType("Digit.Prime.Navigation.SetCourseWidget", "SetCourseWidget");
         s_rewardsButtonWidgetType = Il2CppLookup.FindType("Digit.Prime.Combat.RewardsButtonWidget", "RewardsButtonWidget");
         s_scanEngageButtonsWidgetType = Il2CppLookup.FindType("Digit.Prime.Combat.ScanEngageButtonsWidget", "ScanEngageButtonsWidget");
         s_navigationInteractionUiControllerType = Il2CppLookup.FindType("Digit.Prime.Navigation.NavigationInteractionUIViewController", "NavigationInteractionUIViewController");
         s_visibilityControllerType = Il2CppLookup.FindType("Digit.Client.UI.VisibilityController", "VisibilityController");
         s_semaphoreButtonListenerType = Il2CppLookup.FindType("Digit.Client.UI.SemaphoreButtonListener", "SemaphoreButtonListener");
+        s_genericButtonContextType = Il2CppLookup.FindType("Digit.Client.UI.GenericButtonContext", "GenericButtonContext");
         s_componentType = Il2CppLookup.FindType("UnityEngine.Component", "Component");
         s_behaviourType = Il2CppLookup.FindType("UnityEngine.Behaviour", "Behaviour");
         s_gameObjectType = Il2CppLookup.FindType("UnityEngine.GameObject", "GameObject");
@@ -138,11 +177,17 @@ public static class ViewerManagement
 
         try
         {
+            if (s_objectViewerBaseWidgetType is not null)
+                s_objectViewerBaseWidgetIl2cppType = s_il2cppTypeFrom.Invoke(null, new object?[] { s_objectViewerBaseWidgetType });
             s_preScanTargetWidgetIl2cppType = s_il2cppTypeFrom.Invoke(null, new object?[] { s_preScanTargetWidgetType });
+            if (s_armadaObjectViewerWidgetType is not null)
+                s_armadaObjectViewerIl2cppType = s_il2cppTypeFrom.Invoke(null, new object?[] { s_armadaObjectViewerWidgetType });
             if (s_miningObjectViewerWidgetType is not null)
                 s_miningObjectViewerIl2cppType = s_il2cppTypeFrom.Invoke(null, new object?[] { s_miningObjectViewerWidgetType });
             if (s_starNodeObjectViewerWidgetType is not null)
                 s_starNodeObjectViewerIl2cppType = s_il2cppTypeFrom.Invoke(null, new object?[] { s_starNodeObjectViewerWidgetType });
+            if (s_animatedRewardsScreenType is not null)
+                s_animatedRewardsScreenIl2cppType = s_il2cppTypeFrom.Invoke(null, new object?[] { s_animatedRewardsScreenType });
             s_navigationInteractionIl2cppType = s_il2cppTypeFrom.Invoke(null, new object?[] { s_navigationInteractionUiControllerType });
         }
         catch (Exception ex)
@@ -151,11 +196,53 @@ public static class ViewerManagement
             return false;
         }
 
+        if (s_objectViewerBaseWidgetType is not null)
+        {
+            s_objectViewerGetVisibilityController = FindZeroArgMethod(
+                s_objectViewerBaseWidgetType,
+                s_visibilityControllerType,
+                "get__visibilityController",
+                "get_VisibilityController");
+            s_objectViewerHideAllViewers = s_objectViewerBaseWidgetType.GetMethod(
+                "HideAllViewers",
+                BindingFlags.Public | BindingFlags.Instance,
+                null,
+                Type.EmptyTypes,
+                null);
+        }
+        if (s_actionQueueManagerType is not null)
+        {
+            s_actionQueueManagerGetInstance = s_actionQueueManagerType.GetMethod(
+                "get_Instance",
+                BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy,
+                null,
+                Type.EmptyTypes,
+                null);
+            s_actionQueueIsUnlocked = s_actionQueueManagerType.GetMethod(
+                "IsQueueUnlocked",
+                BindingFlags.Public | BindingFlags.Instance,
+                null,
+                Type.EmptyTypes,
+                null);
+        }
+
         s_preScanGetVisibilityController = FindZeroArgMethod(
             s_preScanTargetWidgetType,
             s_visibilityControllerType,
             "get__visibilityController",
             "get_VisibilityController");
+        s_preScanGetBattleTargetData = FindZeroArgMethodByName(
+            s_preScanTargetWidgetType,
+            "get__battleTargetData",
+            "get_BattleTargetData");
+        s_preScanGetAddToQueueButtonWidget = FindZeroArgMethodByName(
+            s_preScanTargetWidgetType,
+            "get__addToQueueButtonWidget",
+            "get_AddToQueueButtonWidget");
+        s_preScanGetArmadaAttackButton = FindZeroArgMethodByName(
+            s_preScanTargetWidgetType,
+            "get__armadaAttackButton",
+            "get_ArmadaAttackButton");
         s_preScanGetRewardsButtonWidget = FindZeroArgMethod(
             s_preScanTargetWidgetType,
             s_rewardsButtonWidgetType,
@@ -166,6 +253,31 @@ public static class ViewerManagement
             s_scanEngageButtonsWidgetType,
             "get__scanEngageButtonsWidget",
             "get_ScanEngageButtonsWidget");
+        s_preScanOnAddToQueueClicked = s_preScanTargetWidgetType.GetMethod(
+            "OnAddToQueueClickedEventHandler",
+            BindingFlags.Public | BindingFlags.Instance,
+            null,
+            Type.EmptyTypes,
+            null);
+        s_preScanOnArmadaAttackButtonClick = s_preScanTargetWidgetType.GetMethod(
+            "OnArmadaAttackButtonClick",
+            BindingFlags.Public | BindingFlags.Instance,
+            null,
+            Type.EmptyTypes,
+            null);
+        if (s_armadaObjectViewerWidgetType is not null)
+        {
+            s_armadaGetJoinContext = FindZeroArgMethodByName(
+                s_armadaObjectViewerWidgetType,
+                "get__joinContext",
+                "get_JoinContext");
+            s_armadaValidateThenJoinArmada = s_armadaObjectViewerWidgetType.GetMethod(
+                "ValidateThenJoinArmada",
+                BindingFlags.Public | BindingFlags.Instance,
+                null,
+                Type.EmptyTypes,
+                null);
+        }
         if (s_miningObjectViewerWidgetType is not null)
         {
             s_miningGetVisibilityController = FindZeroArgMethod(
@@ -173,6 +285,11 @@ public static class ViewerManagement
                 s_visibilityControllerType,
                 "get__visibilityController",
                 "get_VisibilityController");
+            s_miningGetScanEngageButtonsWidget = FindZeroArgMethod(
+                s_miningObjectViewerWidgetType,
+                s_scanEngageButtonsWidgetType,
+                "get__scanEngageButtonsWidget",
+                "get_ScanEngageButtonsWidget");
             s_miningMineClicked = s_miningObjectViewerWidgetType.GetMethod(
                 "MineClicked",
                 BindingFlags.Public | BindingFlags.Instance,
@@ -192,14 +309,65 @@ public static class ViewerManagement
                 null,
                 Type.EmptyTypes,
                 null);
+            s_starNodeOnViewButtonActivation = s_starNodeObjectViewerWidgetType.GetMethod(
+                "OnViewButtonActivation",
+                BindingFlags.Public | BindingFlags.Instance,
+                null,
+                Type.EmptyTypes,
+                null);
         }
         s_rewardsGetRewardsController = FindZeroArgMethod(
             s_rewardsButtonWidgetType,
             s_visibilityControllerType,
             "get__rewardsController",
             "get_RewardsController");
+        if (s_animatedRewardsScreenType is not null)
+        {
+            s_rewardsGoBackToLastSection = s_animatedRewardsScreenType.GetMethod(
+                "GoBackToLastSection",
+                BindingFlags.Public | BindingFlags.Instance,
+                null,
+                Type.EmptyTypes,
+                null);
+            s_rewardsIsActive = s_animatedRewardsScreenType.GetMethod(
+                "IsActive",
+                BindingFlags.Public | BindingFlags.Instance,
+                null,
+                Type.EmptyTypes,
+                null);
+        }
         s_scanEngageOnEngageButtonClicked = s_scanEngageButtonsWidgetType.GetMethod(
             "OnEngageButtonClicked",
+            BindingFlags.Public | BindingFlags.Instance,
+            null,
+            Type.EmptyTypes,
+            null);
+        s_scanEngageOnArmadaButtonClicked = s_scanEngageButtonsWidgetType.GetMethod(
+            "OnArmadaButtonClicked",
+            BindingFlags.Public | BindingFlags.Instance,
+            null,
+            Type.EmptyTypes,
+            null);
+        s_scanEngageOnScanButtonClicked = s_scanEngageButtonsWidgetType.GetMethod(
+            "OnScanButtonClicked",
+            BindingFlags.Public | BindingFlags.Instance,
+            null,
+            Type.EmptyTypes,
+            null);
+        s_battleTargetGetTargetFleetDeployedData = s_battleTargetDataType?.GetMethod(
+            "get_TargetFleetDeployedData",
+            BindingFlags.Public | BindingFlags.Instance,
+            null,
+            Type.EmptyTypes,
+            null);
+        s_fleetDeployedGetHull = s_battleTargetGetTargetFleetDeployedData?.ReturnType.GetMethod(
+            "get_Hull",
+            BindingFlags.Public | BindingFlags.Instance,
+            null,
+            Type.EmptyTypes,
+            null);
+        s_hullSpecGetType = s_fleetDeployedGetHull?.ReturnType.GetMethod(
+            "get_Type",
             BindingFlags.Public | BindingFlags.Instance,
             null,
             Type.EmptyTypes,
@@ -234,6 +402,12 @@ public static class ViewerManagement
             "get_Container");
         s_navigationOnSetCourseButtonClick = s_navigationInteractionUiControllerType.GetMethod(
             "OnSetCourseButtonClick",
+            BindingFlags.Public | BindingFlags.Instance,
+            null,
+            Type.EmptyTypes,
+            null);
+        s_genericButtonContextGetInteractable = s_genericButtonContextType?.GetMethod(
+            "get_Interactable",
             BindingFlags.Public | BindingFlags.Instance,
             null,
             Type.EmptyTypes,
@@ -346,90 +520,173 @@ public static class ViewerManagement
 
     public static bool HandleActionPrimary(ILogger log)
     {
-        if (s_preScanTargetWidgetType is null || s_preScanTargetWidgetIl2cppType is null)
+        return HandleSpaceActions(hasPrimary: true, hasSecondary: false, hasQueue: false, forcePrimary: false, log);
+    }
+
+    public static bool HandleActionSecondary(ILogger log)
+    {
+        return HandleSpaceActions(hasPrimary: false, hasSecondary: true, hasQueue: false, forcePrimary: false, log);
+    }
+
+    public static bool HandleSpaceActions(bool hasPrimary, bool hasSecondary, bool hasQueue, bool forcePrimary, ILogger log)
+    {
+        if (!hasPrimary && !hasSecondary && !hasQueue)
             return false;
 
         var miningViewer = GetVisibleMiningObjectViewer(log);
 
-        if (s_preScanGetVisibilityController is not null
-            && s_preScanGetScanEngageButtonsWidget is not null
-            && s_scanEngageOnEngageButtonClicked is not null)
+        if (s_preScanTargetWidgetType is not null && s_preScanTargetWidgetIl2cppType is not null)
         {
             foreach (var preScanWidget in EnumeratePreScanWidgets(log))
             {
                 var visibilityController = InvokeInstance(
-                    s_preScanGetVisibilityController!, preScanWidget, null, log, "PreScanTargetWidget.VisibilityController");
+                    s_preScanGetVisibilityController!,
+                    preScanWidget,
+                    null,
+                    log,
+                    "PreScanTargetWidget.VisibilityController");
                 if (visibilityController is null || !IsShownOrShowing(visibilityController, log))
                     continue;
 
-                if (miningViewer is not null && s_miningMineClicked is not null)
+                if (miningViewer is not null)
                 {
-                    if (TryInvokeInstance(
-                        s_miningMineClicked, miningViewer, null, log, "MiningObjectViewerWidget.MineClicked", out _))
+                    if (hasSecondary && TryHandleMiningSecondary(miningViewer, log))
+                        return true;
+                    if (hasPrimary && s_miningMineClicked is not null && TryInvokeInstance(
+                        s_miningMineClicked,
+                        miningViewer,
+                        null,
+                        log,
+                        "MiningObjectViewerWidget.MineClicked",
+                        out _))
                     {
                         return true;
                     }
                 }
 
-                var scanEngageWidget = InvokeInstance(
-                    s_preScanGetScanEngageButtonsWidget!, preScanWidget, null, log, "PreScanTargetWidget.ScanEngageButtonsWidget");
-                if (scanEngageWidget is null)
-                    continue;
-
-                if (TryInvokeInstance(
-                    s_scanEngageOnEngageButtonClicked!, scanEngageWidget, null, log, "ScanEngageButtonsWidget.OnEngageButtonClicked", out _))
-                {
+                if (hasQueue && TryHandlePreScanQueue(preScanWidget, forcePrimary, log))
                     return true;
-                }
+
+                if (hasSecondary && TryHandlePreScanSecondary(preScanWidget, log))
+                    return true;
+
+                if (hasPrimary && TryHandlePreScanPrimary(preScanWidget, hasQueue, forcePrimary, log))
+                    return true;
             }
         }
 
-        if (miningViewer is not null && s_miningMineClicked is not null)
+        if (miningViewer is not null)
         {
-            if (TryInvokeInstance(
-                s_miningMineClicked, miningViewer, null, log, "MiningObjectViewerWidget.MineClicked", out _))
+            if (hasSecondary && TryHandleMiningSecondary(miningViewer, log))
+                return true;
+            if (hasPrimary && s_miningMineClicked is not null && TryInvokeInstance(
+                s_miningMineClicked,
+                miningViewer,
+                null,
+                log,
+                "MiningObjectViewerWidget.MineClicked",
+                out _))
             {
                 return true;
             }
         }
-
-        if (TryPressNavigationSetCourseButton(log))
+        else if (TryGetStarNodeViewerWithContext(log, out var starNodeViewer))
         {
-            return true;
-        }
+            if (hasSecondary && s_starNodeOnViewButtonActivation is not null && TryInvokeInstance(
+                s_starNodeOnViewButtonActivation,
+                starNodeViewer!,
+                null,
+                log,
+                "StarNodeObjectViewerWidget.OnViewButtonActivation",
+                out _))
+            {
+                return true;
+            }
 
-        if (TryGetStarNodeViewerWithContext(log, out var starNodeViewer)
-            && s_starNodeInitiateWarp is not null)
-        {
-            if (TryInvokeInstance(
-                s_starNodeInitiateWarp, starNodeViewer!, null, log, "StarNodeObjectViewerWidget.InitiateWarp", out _))
+            if (hasPrimary && s_starNodeInitiateWarp is not null && TryInvokeInstance(
+                s_starNodeInitiateWarp,
+                starNodeViewer!,
+                null,
+                log,
+                "StarNodeObjectViewerWidget.InitiateWarp",
+                out _))
             {
                 return true;
             }
         }
-
-        if (s_navigationInteractionIl2cppType is null || s_navigationInteractionUiControllerType is null
-            || s_navigationOnSetCourseButtonClick is null)
-            return false;
-
-        foreach (var navigationController in EnumerateObjectsOfType(
-            s_navigationInteractionUiControllerType,
-            s_navigationInteractionIl2cppType,
-            log,
-            "FindObjectsOfTypeAll(NavigationInteractionUIViewController)",
-            includeInactive: true))
+        else if (hasPrimary)
         {
-            if (!IsCurrentNavigationController(navigationController, log))
-                continue;
-
-            if (TryInvokeInstance(
-                s_navigationOnSetCourseButtonClick!, navigationController, null, log, "NavigationInteractionUIViewController.OnSetCourseButtonClick", out _))
-            {
-                return true;
-            }
+            return TryHandleNavigationPrimary(log);
         }
 
         return false;
+    }
+
+    public static bool ConsumeForcedActionPrimary()
+    {
+        var forced = s_forceActionPrimaryNextFrame;
+        s_forceActionPrimaryNextFrame = false;
+        return forced;
+    }
+
+    public static bool DidHideViewers(ILogger log)
+    {
+        if (s_objectViewerBaseWidgetType is null || s_objectViewerBaseWidgetIl2cppType is null || s_objectViewerHideAllViewers is null)
+            return false;
+
+        var didHide = false;
+        foreach (var viewer in EnumerateObjectsOfType(
+            s_objectViewerBaseWidgetType,
+            s_objectViewerBaseWidgetIl2cppType,
+            log,
+            "FindObjectsOfTypeAll(ObjectViewerBaseWidget)",
+            includeInactive: true))
+        {
+            if (!IsVisibleObjectViewer(viewer, log))
+                continue;
+
+            if (TryInvokeInstance(
+                s_objectViewerHideAllViewers,
+                viewer,
+                null,
+                log,
+                "ObjectViewerBaseWidget.HideAllViewers",
+                out _))
+            {
+                didHide = true;
+            }
+        }
+
+        return didHide;
+    }
+
+    public static bool TryDismissRewardsScreen(ILogger log)
+    {
+        if (s_findObjectOfType is null || s_animatedRewardsScreenType is null || s_animatedRewardsScreenIl2cppType is null || s_rewardsGoBackToLastSection is null)
+            return false;
+
+        var rawController = s_findObjectOfType.Invoke(null, new object?[] { s_animatedRewardsScreenIl2cppType });
+        if (rawController is null)
+            return false;
+
+        var controller = CoerceTargetForDeclaringType(s_animatedRewardsScreenType, rawController, log, "FindObjectOfType(AnimatedRewardsScreenViewController)");
+        if (controller is null)
+            return false;
+
+        if (s_rewardsIsActive is not null)
+        {
+            var isActive = InvokeInstance(s_rewardsIsActive, controller, null, log, "AnimatedRewardsScreenViewController.IsActive");
+            if (isActive is bool active && !active)
+                return false;
+        }
+
+        return TryInvokeInstance(
+            s_rewardsGoBackToLastSection,
+            controller,
+            null,
+            log,
+            "AnimatedRewardsScreenViewController.GoBackToLastSection",
+            out _);
     }
 
     private static bool TryPressNavigationSetCourseButton(ILogger log)
@@ -515,6 +772,227 @@ public static class ViewerManagement
         return false;
     }
 
+    private static bool TryHandlePreScanSecondary(object preScanWidget, ILogger log)
+    {
+        if (s_scanEngageOnScanButtonClicked is null || s_preScanGetScanEngageButtonsWidget is null)
+            return false;
+
+        var scanEngageWidget = InvokeInstance(
+            s_preScanGetScanEngageButtonsWidget,
+            preScanWidget,
+            null,
+            log,
+            "PreScanTargetWidget.ScanEngageButtonsWidget");
+        if (scanEngageWidget is null)
+            return false;
+
+        return TryInvokeInstance(
+            s_scanEngageOnScanButtonClicked,
+            scanEngageWidget,
+            null,
+            log,
+            "ScanEngageButtonsWidget.OnScanButtonClicked",
+            out _);
+    }
+
+    private static bool TryHandlePreScanQueue(object preScanWidget, bool forcePrimary, ILogger log)
+    {
+        if (s_preScanGetAddToQueueButtonWidget is null || s_preScanOnAddToQueueClicked is null)
+            return false;
+        if (!IsQueueUnlocked(log))
+            return false;
+
+        var hullType = GetBattleTargetHullType(preScanWidget, log);
+        if (hullType == HullTypeArmadaTarget)
+            return false;
+        if (hullType == HullTypeAny && !forcePrimary)
+            return false;
+
+        var addToQueueButton = InvokeInstance(
+            s_preScanGetAddToQueueButtonWidget,
+            preScanWidget,
+            null,
+            log,
+            "PreScanTargetWidget.AddToQueueButtonWidget");
+        if (addToQueueButton is not null && IsCurrentMonoBehaviour(addToQueueButton, log, "PreScanTargetWidget.AddToQueueButtonWidget"))
+        {
+            if (TryInvokeInstance(
+                s_preScanOnAddToQueueClicked,
+                preScanWidget,
+                null,
+                log,
+                "PreScanTargetWidget.OnAddToQueueClickedEventHandler",
+                out _))
+            {
+                DidHideViewers(log);
+                return true;
+            }
+        }
+
+        if (hullType == HullTypeAny)
+        {
+            s_forceActionPrimaryNextFrame = true;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryHandlePreScanPrimary(object preScanWidget, bool hasQueue, bool forcePrimary, ILogger log)
+    {
+        if (s_preScanGetScanEngageButtonsWidget is null)
+            return false;
+
+        var scanEngageWidget = InvokeInstance(
+            s_preScanGetScanEngageButtonsWidget,
+            preScanWidget,
+            null,
+            log,
+            "PreScanTargetWidget.ScanEngageButtonsWidget");
+        if (scanEngageWidget is null)
+            return false;
+
+        if (!IsCurrentMonoBehaviour(scanEngageWidget, log, "PreScanTargetWidget.ScanEngageButtonsWidget"))
+            return false;
+
+        var hullType = GetBattleTargetHullType(preScanWidget, log);
+
+        if (hullType == HullTypeAny)
+        {
+            if (forcePrimary)
+            {
+                if (s_scanEngageOnEngageButtonClicked is null)
+                    return false;
+
+                return TryInvokeInstance(
+                    s_scanEngageOnEngageButtonClicked,
+                    scanEngageWidget,
+                    null,
+                    log,
+                    "ScanEngageButtonsWidget.OnEngageButtonClicked",
+                    out _);
+            }
+
+            s_forceActionPrimaryNextFrame = true;
+            return true;
+        }
+
+        if (hullType == HullTypeArmadaTarget)
+        {
+            if (TryGetVisibleArmadaViewer(log, out _))
+                return false;
+
+            var armadaAttackButton = s_preScanGetArmadaAttackButton is null
+                ? null
+                : InvokeInstance(
+                    s_preScanGetArmadaAttackButton,
+                    preScanWidget,
+                    null,
+                    log,
+                    "PreScanTargetWidget.ArmadaAttackButton");
+            if (armadaAttackButton is not null
+                && IsCurrentMonoBehaviour(armadaAttackButton, log, "PreScanTargetWidget.ArmadaAttackButton")
+                && s_preScanOnArmadaAttackButtonClick is not null
+                && TryInvokeInstance(
+                    s_preScanOnArmadaAttackButtonClick,
+                    preScanWidget,
+                    null,
+                    log,
+                    "PreScanTargetWidget.OnArmadaAttackButtonClick",
+                    out _))
+            {
+                return true;
+            }
+
+            if (s_scanEngageOnArmadaButtonClicked is not null)
+            {
+                return TryInvokeInstance(
+                    s_scanEngageOnArmadaButtonClicked,
+                    scanEngageWidget,
+                    null,
+                    log,
+                    "ScanEngageButtonsWidget.OnArmadaButtonClicked",
+                    out _);
+            }
+
+            return false;
+        }
+
+        if (s_scanEngageOnEngageButtonClicked is null)
+            return false;
+
+        return TryInvokeInstance(
+            s_scanEngageOnEngageButtonClicked,
+            scanEngageWidget,
+            null,
+            log,
+            "ScanEngageButtonsWidget.OnEngageButtonClicked",
+            out _);
+    }
+
+    private static bool TryHandleMiningSecondary(object miningViewer, ILogger log)
+    {
+        if (s_scanEngageOnScanButtonClicked is null || s_miningGetScanEngageButtonsWidget is null)
+            return false;
+
+        var scanEngageWidget = InvokeInstance(
+            s_miningGetScanEngageButtonsWidget,
+            miningViewer,
+            null,
+            log,
+            "MiningObjectViewerWidget.ScanEngageButtonsWidget");
+        if (scanEngageWidget is null)
+            return false;
+
+        return TryInvokeInstance(
+            s_scanEngageOnScanButtonClicked,
+            scanEngageWidget,
+            null,
+            log,
+            "ScanEngageButtonsWidget.OnScanButtonClicked",
+            out _);
+    }
+
+    private static bool TryHandleNavigationPrimary(ILogger log)
+    {
+        if (s_navigationInteractionUiControllerType is null || s_navigationInteractionIl2cppType is null || s_navigationOnSetCourseButtonClick is null)
+            return false;
+
+        object? navigationController = null;
+        foreach (var candidate in EnumerateObjectsOfType(
+            s_navigationInteractionUiControllerType,
+            s_navigationInteractionIl2cppType,
+            log,
+            "FindObjectsOfTypeAll(NavigationInteractionUIViewController)",
+            includeInactive: true))
+        {
+            if (!IsCurrentNavigationController(candidate, log))
+                continue;
+
+            navigationController = candidate;
+            break;
+        }
+
+        if (navigationController is null)
+            return false;
+
+        if (TryGetVisibleArmadaViewer(log, out var armadaViewer))
+        {
+            return TryJoinVisibleArmada(armadaViewer!, log);
+        }
+
+        if (TryPressNavigationSetCourseButton(log))
+            return true;
+
+        return TryInvokeInstance(
+            s_navigationOnSetCourseButtonClick,
+            navigationController,
+            null,
+            log,
+            "NavigationInteractionUIViewController.OnSetCourseButtonClick",
+            out _);
+    }
+
     public static void TickInfoPending(ILogger log)
     {
         if (!s_ready || s_showInfoPending <= 0) return;
@@ -556,6 +1034,20 @@ public static class ViewerManagement
     {
         var raw = InvokeInstance(s_visibilityGetIsShownOrShowing!, visibilityController, null, log, "VisibilityController.IsShownOrShowing");
         return raw is bool b && b;
+    }
+
+    private static bool IsVisibleObjectViewer(object viewer, ILogger log)
+    {
+        if (s_objectViewerGetVisibilityController is null)
+            return IsCurrentMonoBehaviour(viewer, log, "ObjectViewerBaseWidget");
+
+        var visibilityController = InvokeInstance(
+            s_objectViewerGetVisibilityController,
+            viewer,
+            null,
+            log,
+            "ObjectViewerBaseWidget.VisibilityController");
+        return visibilityController is not null && IsShownOrShowing(visibilityController, log);
     }
 
     private static bool IsCurrentSetCourseWidget(object setCourseWidget, ILogger log)
@@ -652,6 +1144,151 @@ public static class ViewerManagement
         }
 
         return false;
+    }
+
+    private static bool TryGetVisibleArmadaViewer(ILogger log, out object? armadaViewer)
+    {
+        armadaViewer = null;
+
+        if (s_armadaObjectViewerWidgetType is null || s_armadaObjectViewerIl2cppType is null)
+            return false;
+
+        foreach (var candidate in EnumerateObjectsOfType(
+            s_armadaObjectViewerWidgetType,
+            s_armadaObjectViewerIl2cppType,
+            log,
+            "FindObjectsOfTypeAll(ArmadaObjectViewerWidget)",
+            includeInactive: true))
+        {
+            if (!IsVisibleObjectViewer(candidate, log))
+                continue;
+
+            armadaViewer = candidate;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryJoinVisibleArmada(object armadaViewer, ILogger log)
+    {
+        if (s_armadaGetJoinContext is null || s_genericButtonContextGetInteractable is null || s_armadaValidateThenJoinArmada is null)
+            return false;
+
+        var joinContext = InvokeInstance(
+            s_armadaGetJoinContext,
+            armadaViewer,
+            null,
+            log,
+            "ArmadaObjectViewerWidget.JoinContext");
+        if (joinContext is null)
+            return false;
+
+        var interactable = InvokeInstance(
+            s_genericButtonContextGetInteractable,
+            joinContext,
+            null,
+            log,
+            "GenericButtonContext.Interactable");
+        if (interactable is not bool canInteract || !canInteract)
+            return false;
+
+        return TryInvokeInstance(
+            s_armadaValidateThenJoinArmada,
+            armadaViewer,
+            null,
+            log,
+            "ArmadaObjectViewerWidget.ValidateThenJoinArmada",
+            out _);
+    }
+
+    private static int GetBattleTargetHullType(object preScanWidget, ILogger log)
+    {
+        if (s_preScanGetBattleTargetData is null || s_battleTargetGetTargetFleetDeployedData is null || s_fleetDeployedGetHull is null || s_hullSpecGetType is null)
+            return HullTypeAny;
+
+        var battleTargetData = InvokeInstance(
+            s_preScanGetBattleTargetData,
+            preScanWidget,
+            null,
+            log,
+            "PreScanTargetWidget.BattleTargetData");
+        if (battleTargetData is null)
+            return HullTypeAny;
+
+        var deployedFleetData = InvokeInstance(
+            s_battleTargetGetTargetFleetDeployedData,
+            battleTargetData,
+            null,
+            log,
+            "BattleTargetData.TargetFleetDeployedData");
+        if (deployedFleetData is null)
+            return HullTypeAny;
+
+        var hullSpec = InvokeInstance(
+            s_fleetDeployedGetHull,
+            deployedFleetData,
+            null,
+            log,
+            "FleetDeployedData.Hull");
+        if (hullSpec is null)
+            return HullTypeAny;
+
+        var hullType = InvokeInstance(
+            s_hullSpecGetType,
+            hullSpec,
+            null,
+            log,
+            "HullSpec.Type");
+        return TryConvertToInt32(hullType, out var value) ? value : HullTypeAny;
+    }
+
+    private static bool TryConvertToInt32(object? value, out int converted)
+    {
+        converted = 0;
+        if (value is null)
+            return false;
+
+        switch (value)
+        {
+            case int intValue:
+                converted = intValue;
+                return true;
+            case short shortValue:
+                converted = shortValue;
+                return true;
+            case long longValue when longValue >= int.MinValue && longValue <= int.MaxValue:
+                converted = (int)longValue;
+                return true;
+        }
+
+        try
+        {
+            converted = Convert.ToInt32(value);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool IsQueueUnlocked(ILogger log)
+    {
+        if (s_actionQueueManagerGetInstance is null || s_actionQueueIsUnlocked is null)
+            return true;
+
+        var actionQueueManager = s_actionQueueManagerGetInstance.Invoke(null, null);
+        if (actionQueueManager is null)
+            return true;
+
+        var unlocked = InvokeInstance(
+            s_actionQueueIsUnlocked,
+            actionQueueManager,
+            null,
+            log,
+            "ActionQueueManager.IsQueueUnlocked");
+        return unlocked is not bool b || b;
     }
 
     private static IEnumerable<object> EnumerateObjectsOfType(Type hostType, object? il2cppType, ILogger log, string context, bool includeInactive = false)

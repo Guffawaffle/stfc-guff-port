@@ -45,11 +45,29 @@ public static class FleetSelection
     private static MethodInfo? s_isIndexSelected;
     private static MethodInfo? s_getFleetPanelController;       // FleetBar.get__fleetPanelController
     private static MethodInfo? s_getFleet;                      // FleetLocalViewController.get_fleet
+    private static MethodInfo? s_getCurrentState;               // FleetPlayerData.get_CurrentState
+    private static MethodInfo? s_requestAction;                 // FleetLocalViewController.RequestAction(IActionData, ActionType, Int64, ActionBehaviour, Action`2)
+    private static MethodInfo? s_cancelButtonClicked;           // FleetLocalViewController.CancelButtonClicked()
     private static MethodInfo? s_fleetsManagerGetInstance;      // static get_Instance
     private static MethodInfo? s_requestViewFleet;              // FleetsManager.RequestViewFleet(FleetPlayerData, bool)
+    private static MethodInfo? s_actionQueueManagerGetInstance; // static get_Instance
+    private static MethodInfo? s_clearQueue;                    // ActionQueueManager.ClearQueue(FleetPlayerData)
     private static MethodInfo? s_navSectionMgrGetInstance;      // static get_Instance
     private static MethodInfo? s_getNavigationManagerProp;      // NavigationSectionManager.get_NavigationManager
     private static MethodInfo? s_hideInteraction;               // NavigationManager.HideInteraction()
+    private static object? s_actionTypeRecall;
+    private static object? s_actionTypeRepair;
+    private static object? s_actionBehaviourDefault;
+    private static object? s_actionBehaviourAskHelp;
+    private static object? s_stateIdleInSpace;
+    private static object? s_stateImpulsing;
+    private static object? s_stateMining;
+    private static object? s_stateCapturing;
+    private static object? s_stateDocked;
+    private static object? s_stateDestroyed;
+    private static object? s_stateRepairing;
+    private static object? s_stateWarpCharging;
+    private static object? s_stateWarping;
     private static bool s_resolved;
     private static bool s_locateResolved;                // optional path; absence is non-fatal
 
@@ -145,6 +163,57 @@ public static class FleetSelection
         var fleetLocalType = Il2CppLookup.FindType("Digit.Prime.Ships.FleetLocalViewController", "FleetLocalViewController");
         s_getFleet = fleetLocalType?.GetMethod("get_fleet",
             BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null);
+        s_getCurrentState = s_getFleet?.ReturnType.GetMethod(
+            "get_CurrentState",
+            BindingFlags.Public | BindingFlags.Instance,
+            null,
+            Type.EmptyTypes,
+            null);
+        if (fleetLocalType is not null)
+        {
+            foreach (var m in fleetLocalType.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (m.Name != "RequestAction") continue;
+                var ps = m.GetParameters();
+                if (ps.Length == 5
+                    && ps[2].ParameterType == typeof(long)
+                    && ps[4].ParameterType.Name.StartsWith("Action`", StringComparison.Ordinal))
+                {
+                    s_requestAction = m;
+                    break;
+                }
+            }
+
+            s_cancelButtonClicked = fleetLocalType.GetMethod(
+                "CancelButtonClicked",
+                BindingFlags.Public | BindingFlags.Instance,
+                null,
+                Type.EmptyTypes,
+                null);
+        }
+
+        if (s_requestAction is not null)
+        {
+            var parameters = s_requestAction.GetParameters();
+            s_actionTypeRecall = TryParseEnumValue(parameters[1].ParameterType, "Recall");
+            s_actionTypeRepair = TryParseEnumValue(parameters[1].ParameterType, "Repair");
+            s_actionBehaviourDefault = TryParseEnumValue(parameters[3].ParameterType, "Default");
+            s_actionBehaviourAskHelp = TryParseEnumValue(parameters[3].ParameterType, "AskHelp");
+        }
+
+        if (s_getCurrentState is not null)
+        {
+            var fleetStateType = s_getCurrentState.ReturnType;
+            s_stateIdleInSpace = TryParseEnumValue(fleetStateType, "IdleInSpace");
+            s_stateImpulsing = TryParseEnumValue(fleetStateType, "Impulsing");
+            s_stateMining = TryParseEnumValue(fleetStateType, "Mining");
+            s_stateCapturing = TryParseEnumValue(fleetStateType, "Capturing");
+            s_stateDocked = TryParseEnumValue(fleetStateType, "Docked");
+            s_stateDestroyed = TryParseEnumValue(fleetStateType, "Destroyed");
+            s_stateRepairing = TryParseEnumValue(fleetStateType, "Repairing");
+            s_stateWarpCharging = TryParseEnumValue(fleetStateType, "WarpCharging");
+            s_stateWarping = TryParseEnumValue(fleetStateType, "Warping");
+        }
 
         var fleetsManagerType = Il2CppLookup.FindType("Digit.Prime.FleetManagement.FleetsManager", "FleetsManager");
         // Instance accessor lives on the generic MonoSingleton<T> base —
@@ -164,6 +233,27 @@ public static class FleetSelection
                 if (ps.Length == 2 && ps[1].ParameterType == typeof(bool))
                 {
                     s_requestViewFleet = m;
+                    break;
+                }
+            }
+        }
+
+        var actionQueueManagerType = Il2CppLookup.FindType("Prime.ActionQueue.ActionQueueManager", "ActionQueueManager");
+        s_actionQueueManagerGetInstance = actionQueueManagerType?.GetMethod(
+            "get_Instance",
+            BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy,
+            null,
+            Type.EmptyTypes,
+            null);
+        if (actionQueueManagerType is not null)
+        {
+            foreach (var m in actionQueueManagerType.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (m.Name != "ClearQueue") continue;
+                var ps = m.GetParameters();
+                if (ps.Length == 1)
+                {
+                    s_clearQueue = m;
                     break;
                 }
             }
@@ -384,12 +474,272 @@ public static class FleetSelection
         }
     }
 
+    /// <summary>
+    /// Opens ship management for the fleet currently bound to the live fleet
+    /// panel controller. Mirrors the native <c>HandleShowShips</c> action.
+    /// </summary>
+    public static bool ShowShips(ILogger log)
+    {
+        if (s_fleetBarType is null || s_getFleetPanelController is null || s_getFleet is null || s_requestAction is null)
+            return false;
+
+        try
+        {
+            var fleetBar = GetLiveFleetBar(log);
+            if (fleetBar is null) return false;
+
+            var fleetPanel = InvokeInstance(s_getFleetPanelController, fleetBar, null, log, "FleetBar.get__fleetPanelController");
+            if (fleetPanel is null) return false;
+
+            var fleet = InvokeInstance(s_getFleet, fleetPanel, null, log, "FleetLocalViewController.get_fleet");
+            if (fleet is null) return false;
+
+            var parameters = s_requestAction.GetParameters();
+            var actionType = TryParseEnumValue(parameters[1].ParameterType, "Manage");
+            var actionBehaviour = TryParseEnumValue(parameters[3].ParameterType, "Default");
+            if (actionType is null || actionBehaviour is null)
+                return false;
+
+            InvokeInstance(
+                s_requestAction,
+                fleetPanel,
+                new object?[] { fleet, actionType, 0L, actionBehaviour, null },
+                log,
+                "FleetLocalViewController.RequestAction");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            log.Error("[input] FleetSelection.ShowShips threw.", ex);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Mirrors the native <c>SelectCurrent</c> hotkey path: locate the fleet
+    /// currently attached to the live fleet panel controller.
+    /// </summary>
+    public static bool SelectCurrent(ILogger log)
+    {
+        if (s_fleetBarType is null || s_getFleetPanelController is null || s_getFleet is null || s_fleetsManagerGetInstance is null || s_requestViewFleet is null)
+            return false;
+
+        try
+        {
+            var fleetBar = GetLiveFleetBar(log);
+            if (fleetBar is null) return false;
+
+            var fleetPanel = InvokeInstance(s_getFleetPanelController, fleetBar, null, log, "FleetBar.get__fleetPanelController");
+            if (fleetPanel is null) return false;
+
+            var fleet = InvokeInstance(s_getFleet, fleetPanel, null, log, "FleetLocalViewController.get_fleet");
+            if (fleet is null) return false;
+
+            if (s_navSectionMgrGetInstance is not null && s_getNavigationManagerProp is not null && s_hideInteraction is not null)
+            {
+                var navSectionMgr = s_navSectionMgrGetInstance.Invoke(null, null);
+                if (navSectionMgr is not null)
+                {
+                    var navMgr = InvokeInstance(s_getNavigationManagerProp, navSectionMgr, null, log, "NavigationSectionManager.get_NavigationManager");
+                    if (navMgr is not null)
+                        InvokeInstance(s_hideInteraction, navMgr, null, log, "NavigationManager.HideInteraction");
+                }
+            }
+
+            var fleetsMgr = s_fleetsManagerGetInstance.Invoke(null, null);
+            if (fleetsMgr is null) return false;
+
+            InvokeInstance(s_requestViewFleet, fleetsMgr, new object?[] { fleet, true }, log, "FleetsManager.RequestViewFleet");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            log.Error("[input] FleetSelection.SelectCurrent threw.", ex);
+            return false;
+        }
+    }
+
+    public static bool CancelWarp(ILogger log)
+    {
+        if (s_cancelButtonClicked is null || s_getCurrentState is null)
+            return false;
+
+        try
+        {
+            if (!TryGetCurrentFleetContext(log, out var fleetPanel, out var fleet))
+                return false;
+
+            var currentState = InvokeInstance(s_getCurrentState, fleet!, null, log, "FleetPlayerData.CurrentState");
+            if (!Equals(currentState, s_stateWarpCharging) && !Equals(currentState, s_stateWarping))
+                return false;
+
+            InvokeInstance(s_cancelButtonClicked, fleetPanel!, null, log, "FleetLocalViewController.CancelButtonClicked");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            log.Error("[input] FleetSelection.CancelWarp threw.", ex);
+            return false;
+        }
+    }
+
+    public static bool RecallCurrent(ILogger log)
+    {
+        return TryExecuteCurrentFleetAction(
+            s_actionTypeRecall,
+            new[] { s_stateIdleInSpace, s_stateImpulsing, s_stateMining, s_stateCapturing },
+            helpState: null,
+            log);
+    }
+
+    public static bool RepairCurrent(ILogger log)
+    {
+        return TryExecuteCurrentFleetAction(
+            s_actionTypeRepair,
+            new[] { s_stateDocked, s_stateDestroyed },
+            s_stateRepairing,
+            log);
+    }
+
+    public static bool ClearQueue(ILogger log)
+    {
+        if (s_actionQueueManagerGetInstance is null || s_clearQueue is null)
+            return false;
+
+        try
+        {
+            if (!TryGetCurrentFleetContext(log, out _, out var fleet))
+                return false;
+
+            var actionQueueManager = s_actionQueueManagerGetInstance.Invoke(null, null);
+            if (actionQueueManager is null)
+                return false;
+
+            InvokeInstance(s_clearQueue, actionQueueManager, new object?[] { fleet }, log, "ActionQueueManager.ClearQueue");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            log.Error("[input] FleetSelection.ClearQueue threw.", ex);
+            return false;
+        }
+    }
+
     private static object? GetLiveFleetBar(ILogger log)
     {
         var fleetBar = s_findObjectOfType!.Invoke(null, new object?[] { s_fleetBarIl2cppType });
         if (fleetBar is null) return null;
 
         return CoerceTargetForDeclaringType(s_fleetBarType!, fleetBar, log, "FindObjectOfType(FleetBarViewController)");
+    }
+
+    private static bool TryExecuteCurrentFleetAction(object? actionType, object?[] wantedStates, object? helpState, ILogger log)
+    {
+        if (actionType is null || s_requestAction is null || s_actionBehaviourDefault is null || s_getCurrentState is null)
+            return false;
+
+        try
+        {
+            if (!TryGetCurrentFleetContext(log, out var fleetPanel, out var fleet))
+                return false;
+
+            var currentState = InvokeInstance(s_getCurrentState, fleet!, null, log, "FleetPlayerData.CurrentState");
+            if (!ContainsState(wantedStates, currentState))
+                return false;
+
+            HideInteraction(log);
+
+            var didAction = InvokeInstance(
+                s_requestAction,
+                fleetPanel!,
+                new object?[] { fleet, actionType, 0L, s_actionBehaviourDefault, null },
+                log,
+                "FleetLocalViewController.RequestAction") is bool success && success;
+
+            if (helpState is not null && s_actionBehaviourAskHelp is not null)
+            {
+                var stateAfterDefault = InvokeInstance(s_getCurrentState, fleet!, null, log, "FleetPlayerData.CurrentState");
+                if (didAction || Equals(stateAfterDefault, helpState))
+                {
+                    var askHelp = InvokeInstance(
+                        s_requestAction,
+                        fleetPanel!,
+                        new object?[] { fleet, actionType, 0L, s_actionBehaviourAskHelp, null },
+                        log,
+                        "FleetLocalViewController.RequestAction") is bool helpSuccess && helpSuccess;
+                    didAction = didAction || askHelp;
+                }
+            }
+
+            return didAction;
+        }
+        catch (Exception ex)
+        {
+            log.Error("[input] FleetSelection.TryExecuteCurrentFleetAction threw.", ex);
+            return false;
+        }
+    }
+
+    private static bool TryGetCurrentFleetContext(ILogger log, out object? fleetPanel, out object? fleet)
+    {
+        fleetPanel = null;
+        fleet = null;
+
+        if (s_fleetBarType is null || s_getFleetPanelController is null || s_getFleet is null)
+            return false;
+
+        var fleetBar = GetLiveFleetBar(log);
+        if (fleetBar is null)
+            return false;
+
+        fleetPanel = InvokeInstance(s_getFleetPanelController, fleetBar, null, log, "FleetBar.get__fleetPanelController");
+        if (fleetPanel is null)
+            return false;
+
+        fleet = InvokeInstance(s_getFleet, fleetPanel, null, log, "FleetLocalViewController.get_fleet");
+        return fleet is not null;
+    }
+
+    private static bool ContainsState(object?[] states, object? candidate)
+    {
+        foreach (var state in states)
+        {
+            if (Equals(state, candidate))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static void HideInteraction(ILogger log)
+    {
+        if (s_navSectionMgrGetInstance is null || s_getNavigationManagerProp is null || s_hideInteraction is null)
+            return;
+
+        var navSectionMgr = s_navSectionMgrGetInstance.Invoke(null, null);
+        if (navSectionMgr is null)
+            return;
+
+        var navMgr = InvokeInstance(s_getNavigationManagerProp, navSectionMgr, null, log, "NavigationSectionManager.get_NavigationManager");
+        if (navMgr is null)
+            return;
+
+        InvokeInstance(s_hideInteraction, navMgr, null, log, "NavigationManager.HideInteraction");
+    }
+
+    private static object? TryParseEnumValue(Type? enumType, string value)
+    {
+        if (enumType is null || !enumType.IsEnum)
+            return null;
+
+        try
+        {
+            return Enum.Parse(enumType, value, ignoreCase: false);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static object? InvokeInstance(MethodInfo method, object target, object?[]? args, ILogger log, string context)

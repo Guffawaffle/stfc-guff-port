@@ -17,6 +17,23 @@ namespace StfcMod.Managed.Config;
 /// </summary>
 public static class TomlConfigLoader
 {
+    private static readonly string[] SyncTargetOptionKeys =
+    {
+        "battlelogs",
+        "buffs",
+        "buildings",
+        "inventory",
+        "jobs",
+        "missions",
+        "officer",
+        "research",
+        "resources",
+        "ships",
+        "slots",
+        "tech",
+        "traits",
+    };
+
     /// <summary>
     /// Read the TOML at <paramref name="tomlPath"/> (if present), merge with
     /// defaults, and return the resolved state plus a list of warnings the
@@ -59,7 +76,43 @@ public static class TomlConfigLoader
         }
 
         Defaults.ApplyTo(state);
+        ApplyLegacySyncMigration(state, warnings);
         return (state, warnings);
+    }
+
+    private static void ApplyLegacySyncMigration(ConfigState state, List<string> warnings)
+    {
+        var hasLegacyUrl = state.TryGet<string>("sync", "url", out var syncUrl);
+        var hasLegacyToken = state.TryGet<string>("sync", "token", out var syncToken);
+
+        if (hasLegacyUrl && hasLegacyToken)
+        {
+            const string defaultTargetSection = "sync.targets.default";
+            if (state.Sections.ContainsKey(defaultTargetSection))
+            {
+                warnings.Add("Failed to convert legacy sync.url and sync.token because [sync.targets.default] is already specified.");
+            }
+            else
+            {
+                warnings.Add("Deprecation Warning: legacy [sync].url and [sync].token were converted to [sync.targets.default].");
+
+                state.Set(defaultTargetSection, "url", syncUrl);
+                state.Set(defaultTargetSection, "token", syncToken);
+                state.Set(defaultTargetSection, "proxy", state.Get("sync", "proxy", string.Empty));
+
+                foreach (var optionKey in SyncTargetOptionKeys)
+                    state.Set(defaultTargetSection, optionKey, state.Get("sync", optionKey, false));
+            }
+
+            state.Remove("sync", "url");
+            state.Remove("sync", "token");
+        }
+
+        if (state.TryGet<string>("sync", "file", out var syncFile) && !string.IsNullOrWhiteSpace(syncFile))
+        {
+            warnings.Add("Deprecation Notice: [sync].file has been removed. Use a local HTTP server instead.");
+            state.Remove("sync", "file");
+        }
     }
 
     /// <summary>
