@@ -1,7 +1,7 @@
-using StfcMod.Managed.Config;
-using StfcMod.Managed.Features.Diagnostics;
+using SmarterGPT.CommunityMod.Config;
+using SmarterGPT.CommunityMod.Features.Diagnostics;
 
-namespace StfcMod.Managed.Core;
+namespace SmarterGPT.CommunityMod.Core;
 
 /// <summary>
 /// Tracks every feature registered by the plugin and decides — based on

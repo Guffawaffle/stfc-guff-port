@@ -1,4 +1,4 @@
-using StfcMod.Managed.Config;
+using SmarterGPT.CommunityMod.Config;
 
 // Resolve paths from CLI args, falling back to the standard install path.
 var gameFolder = args.Length > 0

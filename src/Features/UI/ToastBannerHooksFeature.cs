@@ -1,8 +1,8 @@
 using System.Reflection;
-using StfcMod.Managed.Config;
-using StfcMod.Managed.Core;
+using SmarterGPT.CommunityMod.Config;
+using SmarterGPT.CommunityMod.Core;
 
-namespace StfcMod.Managed.Features.UI;
+namespace SmarterGPT.CommunityMod.Features.UI;
 
 /// <summary>
 /// Managed port of <c>toastbannerhooks</c>. Hooks the game's toast enqueue

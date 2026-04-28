@@ -1,6 +1,6 @@
-using StfcMod.Managed.Core;
+using SmarterGPT.CommunityMod.Core;
 
-namespace StfcMod.Managed.Features.Combat;
+namespace SmarterGPT.CommunityMod.Features.Combat;
 
 /// <summary>
 /// Phase B stub for <c>tempcrashfixes</c>. Reference:

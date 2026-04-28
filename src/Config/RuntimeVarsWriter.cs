@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace StfcMod.Managed.Config;
+namespace SmarterGPT.CommunityMod.Config;
 
 /// <summary>
 /// Writes the resolved <see cref="ConfigState"/> back out as

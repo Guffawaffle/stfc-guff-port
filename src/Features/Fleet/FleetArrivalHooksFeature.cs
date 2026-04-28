@@ -1,6 +1,6 @@
-using StfcMod.Managed.Core;
+using SmarterGPT.CommunityMod.Core;
 
-namespace StfcMod.Managed.Features.Fleet;
+namespace SmarterGPT.CommunityMod.Features.Fleet;
 
 /// <summary>
 /// Phase B stub for <c>fleetarrivalhooks</c>. Reference:

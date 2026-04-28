@@ -1,4 +1,4 @@
-namespace StfcMod.Managed.Config;
+namespace SmarterGPT.CommunityMod.Config;
 
 /// <summary>
 /// Strongly-typed root mirror of <c>community_patch_settings.toml</c>. The
@@ -69,7 +69,7 @@ public sealed class GraphicsConfig
 
 /// <summary>
 /// Per-subsystem enable flags. Each property name corresponds 1:1 with a
-/// TOML key. Used by <see cref="StfcMod.Managed.Core.FeatureRegistry"/> to gate
+/// TOML key. Used by <see cref="SmarterGPT.CommunityMod.Core.FeatureRegistry"/> to gate
 /// feature installation. See parity matrix B4 / G4.
 /// </summary>
 public sealed class PatchesConfig

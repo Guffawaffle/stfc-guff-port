@@ -1,5 +1,10 @@
 # Handoff Summary
 
+> **Rebrand note (April 2026):** this document was written under the
+> working name `stfc-guff-port`. The project is now
+> **SmarterGPT Community Mod** (`scmod`). See [docs/REBRAND.md](../REBRAND.md)
+> for the identifier mapping; everything else below is unchanged.
+
 > Read this first. Then read the audit, then the parity matrix, then the
 > architecture decision.
 

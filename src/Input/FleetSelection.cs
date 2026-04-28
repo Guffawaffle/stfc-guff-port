@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using StfcMod.Managed.Features.Diagnostics;
-using StfcMod.Managed.Interop;
+using SmarterGPT.CommunityMod.Features.Diagnostics;
+using SmarterGPT.CommunityMod.Interop;
 
-namespace StfcMod.Managed.Input;
+namespace SmarterGPT.CommunityMod.Input;
 
 /// <summary>
 /// Wraps the live <c>FleetBarViewController</c> instance and exposes

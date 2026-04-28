@@ -1,10 +1,10 @@
 using System;
 using System.Reflection;
-using StfcMod.Managed.Config;
-using StfcMod.Managed.Core;
-using StfcMod.Managed.Interop;
+using SmarterGPT.CommunityMod.Config;
+using SmarterGPT.CommunityMod.Core;
+using SmarterGPT.CommunityMod.Interop;
 
-namespace StfcMod.Managed.Features.Combat;
+namespace SmarterGPT.CommunityMod.Features.Combat;
 
 /// <summary>
 /// Port of <c>bufffixhooks</c> (reference: <c>parts/buff_fixes.cc</c>).

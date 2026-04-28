@@ -1,4 +1,4 @@
-namespace StfcMod.Managed.Features.Diagnostics;
+namespace SmarterGPT.CommunityMod.Features.Diagnostics;
 
 /// <summary>
 /// Severity ordering matches spdlog's: lower = more verbose. The audit's

@@ -1,10 +1,10 @@
 using System;
 using System.Collections;
 using System.Reflection;
-using StfcMod.Managed.Features.Diagnostics;
-using StfcMod.Managed.Interop;
+using SmarterGPT.CommunityMod.Features.Diagnostics;
+using SmarterGPT.CommunityMod.Interop;
 
-namespace StfcMod.Managed.Input;
+namespace SmarterGPT.CommunityMod.Input;
 
 /// <summary>
 /// Minimal port of the C++ viewer-management slice needed for

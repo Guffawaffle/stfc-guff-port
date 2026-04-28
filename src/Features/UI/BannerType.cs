@@ -1,4 +1,4 @@
-namespace StfcMod.Managed.Features.UI;
+namespace SmarterGPT.CommunityMod.Features.UI;
 
 /// <summary>
 /// Toast/banner state vocabulary the game emits, mirrored from the

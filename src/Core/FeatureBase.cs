@@ -1,9 +1,9 @@
 using System.Reflection;
 using HarmonyLib;
-using StfcMod.Managed.Features.Diagnostics;
-using StfcMod.Managed.Interop;
+using SmarterGPT.CommunityMod.Features.Diagnostics;
+using SmarterGPT.CommunityMod.Interop;
 
-namespace StfcMod.Managed.Core;
+namespace SmarterGPT.CommunityMod.Core;
 
 /// <summary>
 /// Shared scaffolding for <see cref="IFeature"/> implementations. Provides

@@ -1,9 +1,9 @@
 using System.Collections;
 using System.Reflection;
-using StfcMod.Managed.Config;
-using StfcMod.Managed.Core;
+using SmarterGPT.CommunityMod.Config;
+using SmarterGPT.CommunityMod.Core;
 
-namespace StfcMod.Managed.Features.Diagnostics;
+namespace SmarterGPT.CommunityMod.Features.Diagnostics;
 
 /// <summary>
 /// Minimal managed analogue of the reference live_debug deployment-event

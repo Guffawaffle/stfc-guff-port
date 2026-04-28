@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace StfcMod.Managed.Input;
+namespace SmarterGPT.CommunityMod.Input;
 
 /// <summary>
 /// Maps user-facing TOML key names (e.g. <c>"SPACE"</c>, <c>"F1"</c>,

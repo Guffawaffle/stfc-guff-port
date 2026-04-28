@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace StfcMod.Managed.Interop;
+namespace SmarterGPT.CommunityMod.Interop;
 
 /// <summary>
 /// Reflection-based finder for IL2CPP-interop generated types and methods.

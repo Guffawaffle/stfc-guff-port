@@ -1,7 +1,7 @@
 using HarmonyLib;
-using StfcMod.Managed.Core;
+using SmarterGPT.CommunityMod.Core;
 
-namespace StfcMod.Managed.Features.Diagnostics;
+namespace SmarterGPT.CommunityMod.Features.Diagnostics;
 
 /// <summary>
 /// Track 1 probe (RV1, audit ID B3): a no-op postfix on a well-known

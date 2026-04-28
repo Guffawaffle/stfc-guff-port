@@ -1,30 +1,38 @@
 using BepInEx;
 using BepInEx.Unity.IL2CPP;
-using StfcMod.Managed.Config;
-using StfcMod.Managed.Core;
-using StfcMod.Managed.Features.Camera;
-using StfcMod.Managed.Features.Combat;
-using StfcMod.Managed.Features.Diagnostics;
-using StfcMod.Managed.Features.Fleet;
-using StfcMod.Managed.Features.Input;
-using StfcMod.Managed.Features.Sync;
-using StfcMod.Managed.Features.UI;
+using SmarterGPT.CommunityMod.Config;
+using SmarterGPT.CommunityMod.Core;
+using SmarterGPT.CommunityMod.Features.Camera;
+using SmarterGPT.CommunityMod.Features.Combat;
+using SmarterGPT.CommunityMod.Features.Diagnostics;
+using SmarterGPT.CommunityMod.Features.Fleet;
+using SmarterGPT.CommunityMod.Features.Input;
+using SmarterGPT.CommunityMod.Features.Sync;
+using SmarterGPT.CommunityMod.Features.UI;
 
-namespace StfcMod.Managed.Bootstrap;
+namespace SmarterGPT.CommunityMod.Bootstrap;
 
 public static class PluginMetadata
 {
-    public const string PluginGuid = "com.guffawaffle.stfc-mod-managed";
-    public const string PluginName = "STFC Mod (Managed)";
+    public const string PluginGuid = "dev.smartergpt.communitymod";
+    public const string PluginName = "SmarterGPT Community Mod";
+    public const string PluginShortName = "scmod";
     public const string PluginVersion = "0.1.0";
+    public const string PluginMaintainer = "Guffawaffle";
+    public const string PluginHomepage = "https://smartergpt.dev";
 
+    // Lineage filenames — kept verbatim from Ripper.B5's Community Patch so
+    // existing user TOMLs and downstream tooling (sidecar, web modconfig)
+    // keep working unchanged. Do not rename without a migration story.
     public const string ConfigFileName = "community_patch_settings.toml";
     public const string LegacyParsedConfigFileName = "community_patch_settings_parsed.toml";
     public const string LogFileName = "community_patch.log";
     public const string LegacyRuntimeVarsName = "community_path_runtime.vars";
     public const string RuntimeVarsName = "community_patch_runtime.vars";
-    public const string DevCommandRequestFileName = "community_patch_dev_commands.jsonl";
-    public const string DevCommandResponseFileName = "community_patch_dev_responses.jsonl";
+
+    // scmod-native filenames — these are our invention; safe to rebrand.
+    public const string DevCommandRequestFileName = "scmod_control_requests.jsonl";
+    public const string DevCommandResponseFileName = "scmod_control_audit.jsonl";
 }
 
 /// <summary>
@@ -59,7 +67,15 @@ public sealed class Plugin : BasePlugin
 
         _log = new Logger(Log, logPath);
 
-        _log.Info($"Initializing {PluginMetadata.PluginName} ({PluginMetadata.PluginVersion})");
+        _log.Info($"{PluginMetadata.PluginName} ({PluginMetadata.PluginShortName}) v{PluginMetadata.PluginVersion}");
+        _log.Info($"  Maintained by {PluginMetadata.PluginMaintainer} · {PluginMetadata.PluginHomepage}");
+        _log.Info("");
+        _log.Info("Lineage and attribution:");
+        _log.Info("  - Tashcan      — IL2CPP introspection (StfcTool / StfcDataExporter)");
+        _log.Info("  - Ripper.B5    — original Community Patch (TOML schema, filenames, hotkey grammar)");
+        _log.Info("  - netniV       — C++ Community Patch continuation (feature taxonomy, sync design)");
+        _log.Info("");
+        _log.Info("This is a clean-room managed (C# / BepInEx 6) reimplementation.");
         _log.Info("");
         _log.Info("Using standard names");
         _log.Info($"  Log: {PluginMetadata.LogFileName}");

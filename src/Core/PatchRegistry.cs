@@ -1,8 +1,8 @@
 using System.Reflection;
 using HarmonyLib;
-using StfcMod.Managed.Features.Diagnostics;
+using SmarterGPT.CommunityMod.Features.Diagnostics;
 
-namespace StfcMod.Managed.Core;
+namespace SmarterGPT.CommunityMod.Core;
 
 /// <summary>
 /// Centralised owner of HarmonyX patches. Every feature must go through this

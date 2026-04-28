@@ -1,7 +1,7 @@
 using System;
 using System.Reflection;
 
-namespace StfcMod.Managed.Interop;
+namespace SmarterGPT.CommunityMod.Interop;
 
 public readonly record struct Il2CppTargetCoercionResult(
     object? Target,

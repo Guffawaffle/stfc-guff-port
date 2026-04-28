@@ -1,4 +1,4 @@
-namespace StfcMod.Managed.Interop;
+namespace SmarterGPT.CommunityMod.Interop;
 
 /// <summary>
 /// Single source of truth for IL2CPP type and method lookups. Every feature

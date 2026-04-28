@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using StfcMod.Managed.Config;
-using StfcMod.Managed.Features.Diagnostics;
+using SmarterGPT.CommunityMod.Config;
+using SmarterGPT.CommunityMod.Features.Diagnostics;
 
-namespace StfcMod.Managed.Input;
+namespace SmarterGPT.CommunityMod.Input;
 
 /// <summary>
 /// Trigger mode for a hotkey action. Mirrors the C++ <c>InputMode</c>

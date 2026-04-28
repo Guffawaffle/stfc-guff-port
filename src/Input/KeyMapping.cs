@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace StfcMod.Managed.Input;
+namespace SmarterGPT.CommunityMod.Input;
 
 /// <summary>
 /// One concrete key combination, e.g. <c>CTRL-Q</c>. A user-facing

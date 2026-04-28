@@ -1,29 +1,51 @@
-# stfc-guff-port
+# SmarterGPT Community Mod (`scmod`)
 
-Greenfield Windows-only rewrite of the STFC Community Mod, targeting the modern
-BepInEx IL2CPP / HarmonyX stack.
+A managed (C# / BepInEx 6 / IL2CPP) mod for *Star Trek Fleet Command*.
+Maintained by [Guffawaffle](https://github.com/Guffawaffle) under the
+[SmarterGPT](https://smartergpt.dev) umbrella.
 
-> **Status: planning + scaffold only.** No feature parity has been implemented yet.
-> The goal of this initial pass is to capture an exhaustive audit of the existing
-> mod and produce a parity roadmap so that future work can proceed
-> category-by-category without rediscovering scope.
+> **Status: Phase B complete; Phase C in progress.**
+> The plugin loads in BepInEx 6 IL2CPP, round-trips the existing
+> Community Patch TOML schema at byte parity, and writes
+> `community_patch.log` / `community_patch_runtime.vars` to the game folder.
+> Feature parity with the C++ Community Patch lineage is in progress —
+> see [docs/parity/windows-parity-matrix.md](docs/parity/windows-parity-matrix.md).
 
-## Reference implementation
+## Lineage and attribution
 
-The current behaviour, configuration shape, and feature set is sourced from the
-sibling repository `stfc-mod` (Guffawaffle's fork of `netniV/stfc-mod`).
-That fork is a C++ project that hooks IL2CPP via SPUD/MinHook and proxies
-`version.dll`. This project is **not** a continuation of that codebase; it is a
-clean rewrite that intends to reach behavioural parity from a different
-foundation.
+This is a **clean-room reimplementation** of the *Star Trek Fleet Command*
+Community Patch. It contains no source code from the projects below, and
+exists only because of theirs. See [NOTICE.md](NOTICE.md) for the long form.
+
+- **[Tashcan](https://github.com/Tashcan)** — author of `StfcTool` /
+  `StfcDataExporter`. Every IL2CPP type and method name this mod hooks is
+  knowable only because of his exporter.
+- **Ripper.B5** — author of the original *Community Patch*. The TOML
+  configuration schema, the `community_patch_*` filename family, and the
+  hotkey grammar in this mod are his design, preserved verbatim so existing
+  user configs and the [`modconfig.pages.dev`](https://modconfig.pages.dev)
+  tool keep working.
+- **[netniV](https://github.com/netniV)** — current maintainer of the C++
+  Community Patch ([`netniV/stfc-mod`](https://github.com/netniV/stfc-mod)).
+  The feature taxonomy, the per-subsystem patch architecture, and the
+  data-sync design in this mod were learned from his work.
+
+The C++ fork that preceded this rewrite —
+[`Guffawaffle/scmod-legacy`](https://github.com/Guffawaffle/scmod-legacy)
+(formerly `Guffawaffle/stfc-mod`) — is now a **parity-plus reference** and
+is no longer the recommended runtime. It is retained so we can read it
+while finishing the port.
 
 ## Why a rewrite?
 
 See [docs/architecture/rewrite-architecture-decision.md](docs/architecture/rewrite-architecture-decision.md).
-Short version: the existing mod is a C++ proxy DLL with a hand-rolled FFI layer
-into IL2CPP. The Unity / IL2CPP modding ecosystem now has well-supported tooling
-(BepInEx IL2CPP, HarmonyX, Il2CppInterop) that solves the same problems with
-lower per-update fragility.
+Short version: the C++ lineage is a proxy DLL with a hand-rolled FFI
+layer into IL2CPP. The Unity / IL2CPP modding ecosystem now has
+well-supported tooling (BepInEx IL2CPP, HarmonyX, Il2CppInterop) that
+solves the same problems with lower per-game-update fragility — and a
+managed runtime opens the door to capabilities that were prohibitive in
+C++, such as a control channel for the
+[`scmod-sidecar`](https://github.com/Guffawaffle/scmod-sidecar) UI.
 
 ## Where to start reading
 
@@ -63,10 +85,25 @@ artifacts/        Build output (gitignored)
 
 See [docs/architecture/rewrite-architecture-decision.md](docs/architecture/rewrite-architecture-decision.md#non-goals)
 for the authoritative list. In short: no Mac, no Linux, no installer GUI, no
-new features beyond what the old mod already provides.
+new features beyond what the C++ Community Patch lineage already provides
+(with one explicit exception: the
+[`scmod-sidecar`](https://github.com/Guffawaffle/scmod-sidecar) control
+channel, which is a greenfield managed-runtime capability not present in
+the C++ lineage).
 
-## Licence
+## Companion projects
 
-Inherits from the upstream mod (GPLv3) since behavioural parity is the goal and
-some patch shapes will mirror upstream logic. See `LICENSE` (to be added before
-the first public release).
+- **[Guffawaffle/scmod-sidecar](https://github.com/Guffawaffle/scmod-sidecar)** —
+  local Node.js + React UI that consumes
+  `community_patch_battle_feed.jsonl` and (later) drives the scmod control
+  channel. MIT-licensed; mod-agnostic by design.
+- **[Guffawaffle/scmod-legacy](https://github.com/Guffawaffle/scmod-legacy)** —
+  archived C++ Community Patch fork. Kept as a parity-plus reference while
+  this port catches up; not recommended for daily use.
+
+## License
+
+This mod is licensed under the **GNU General Public License v3.0 or later**
+([LICENSE](LICENSE)) — matching the lineage license of the C++ Community
+Patch we descend from. Third-party runtime dependencies retain their own
+licenses; see [NOTICE.md](NOTICE.md).

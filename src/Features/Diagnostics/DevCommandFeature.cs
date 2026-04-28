@@ -1,7 +1,7 @@
-using StfcMod.Managed.Config;
-using StfcMod.Managed.Core;
+using SmarterGPT.CommunityMod.Config;
+using SmarterGPT.CommunityMod.Core;
 
-namespace StfcMod.Managed.Features.Diagnostics;
+namespace SmarterGPT.CommunityMod.Features.Diagnostics;
 
 /// <summary>
 /// Configures the tracked seam for an optional private dev-command queue.

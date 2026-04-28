@@ -1,10 +1,10 @@
 using System;
 using System.Reflection;
-using StfcMod.Managed.Config;
-using StfcMod.Managed.Core;
-using StfcMod.Managed.Interop;
+using SmarterGPT.CommunityMod.Config;
+using SmarterGPT.CommunityMod.Core;
+using SmarterGPT.CommunityMod.Interop;
 
-namespace StfcMod.Managed.Features.UI;
+namespace SmarterGPT.CommunityMod.Features.UI;
 
 /// <summary>
 /// Port of <c>chatpatches</c> (reference: <c>parts/chat.cc</c>).

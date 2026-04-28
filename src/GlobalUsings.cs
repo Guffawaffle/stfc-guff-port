@@ -2,4 +2,4 @@
 // only needs to know about its own namespace, not the cross-cutting Diagnostics
 // namespace where ILogger lives.
 
-global using StfcMod.Managed.Features.Diagnostics;
+global using SmarterGPT.CommunityMod.Features.Diagnostics;

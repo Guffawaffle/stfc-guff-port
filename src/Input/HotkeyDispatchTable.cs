@@ -1,7 +1,7 @@
-using StfcMod.Managed.Config;
-using StfcMod.Managed.Features.Diagnostics;
+using SmarterGPT.CommunityMod.Config;
+using SmarterGPT.CommunityMod.Features.Diagnostics;
 
-namespace StfcMod.Managed.Input;
+namespace SmarterGPT.CommunityMod.Input;
 
 /// <summary>
 /// C# parity port of <c>patches/hotkey_dispatch.cc::g_dispatch_table</c>

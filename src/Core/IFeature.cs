@@ -1,4 +1,4 @@
-namespace StfcMod.Managed.Core;
+namespace SmarterGPT.CommunityMod.Core;
 
 /// <summary>
 /// A user-visible feature in the mod (e.g. "zoom presets", "banner

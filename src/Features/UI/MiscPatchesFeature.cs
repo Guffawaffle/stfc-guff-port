@@ -1,6 +1,6 @@
-using StfcMod.Managed.Core;
+using SmarterGPT.CommunityMod.Core;
 
-namespace StfcMod.Managed.Features.UI;
+namespace SmarterGPT.CommunityMod.Features.UI;
 
 /// <summary>
 /// Phase B stub for <c>miscpatches</c>. Reference: <c>parts/misc.cc</c>.

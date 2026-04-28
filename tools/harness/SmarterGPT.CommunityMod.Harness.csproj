@@ -21,13 +21,13 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>StfcMod.Managed.Harness</RootNamespace>
-    <AssemblyName>StfcMod.Managed.Harness</AssemblyName>
+    <RootNamespace>SmarterGPT.CommunityMod.Harness</RootNamespace>
+    <AssemblyName>SmarterGPT.CommunityMod.Harness</AssemblyName>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\src\StfcMod.Managed.csproj" />
+    <ProjectReference Include="..\src\SmarterGPT.CommunityMod.csproj" />
   </ItemGroup>
 
 </Project>

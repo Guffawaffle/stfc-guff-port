@@ -3,7 +3,7 @@ using System.Text;
 using BepInExLogger = BepInEx.Logging.ManualLogSource;
 using BepInExLogLevel = BepInEx.Logging.LogLevel;
 
-namespace StfcMod.Managed.Features.Diagnostics;
+namespace SmarterGPT.CommunityMod.Features.Diagnostics;
 
 /// <summary>
 /// File + BepInEx dual-sink logger. Writes <c>community_patch.log</c> in the

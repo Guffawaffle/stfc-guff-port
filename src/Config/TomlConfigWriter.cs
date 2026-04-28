@@ -1,7 +1,7 @@
 using Tomlyn;
 using Tomlyn.Model;
 
-namespace StfcMod.Managed.Config;
+namespace SmarterGPT.CommunityMod.Config;
 
 /// <summary>
 /// Serializes a resolved <see cref="ConfigState"/> back to TOML.

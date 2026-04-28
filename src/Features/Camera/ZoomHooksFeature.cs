@@ -1,6 +1,6 @@
-using StfcMod.Managed.Core;
+using SmarterGPT.CommunityMod.Core;
 
-namespace StfcMod.Managed.Features.Camera;
+namespace SmarterGPT.CommunityMod.Features.Camera;
 
 /// <summary>
 /// Phase B stub for <c>zoomhooks</c>. Reference: <c>parts/zoom.cc</c>.

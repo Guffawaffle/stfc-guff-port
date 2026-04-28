@@ -1,6 +1,6 @@
-using StfcMod.Managed.Core;
+using SmarterGPT.CommunityMod.Core;
 
-namespace StfcMod.Managed.Features.Sync;
+namespace SmarterGPT.CommunityMod.Features.Sync;
 
 /// <summary>
 /// Phase B stub for <c>syncpatches</c>. Reference: <c>parts/sync.cc</c>.

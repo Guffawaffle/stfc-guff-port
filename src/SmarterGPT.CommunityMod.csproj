@@ -21,8 +21,8 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>StfcMod.Managed</AssemblyName>
-    <RootNamespace>StfcMod.Managed</RootNamespace>
+    <AssemblyName>SmarterGPT.CommunityMod</AssemblyName>
+    <RootNamespace>SmarterGPT.CommunityMod</RootNamespace>
     <OutputType>Library</OutputType>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <RestoreAdditionalProjectSources>https://nuget.bepinex.dev/v3/index.json</RestoreAdditionalProjectSources>

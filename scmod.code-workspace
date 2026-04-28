@@ -1,11 +1,11 @@
 {
   "folders": [
     {
-      "name": "stfc-guff-port (rewrite)",
+      "name": "scmod (mod)",
       "path": "."
     },
     {
-      "name": "stfc-mod (reference)",
+      "name": "scmod-legacy (reference)",
       "path": "../stfc-mod"
     },
     {
@@ -38,9 +38,9 @@
     "[csharp]": {
       "editor.defaultFormatter": "ms-dotnettools.csharp"
     },
-    "dotnet.defaultSolution": "src/StfcMod.Managed.csproj",
+    "dotnet.defaultSolution": "src/SmarterGPT.CommunityMod.csproj",
     "omnisharp.enableRoslynAnalyzers": true,
-    "powershell.cwd": "stfc-guff-port (rewrite)",
+    "powershell.cwd": "scmod (mod)",
     "chat.tools.terminal.autoApprove": {
       "Out-Null": true
     }

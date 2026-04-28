@@ -1,7 +1,7 @@
 using System.Reflection;
-using StfcMod.Managed.Core;
+using SmarterGPT.CommunityMod.Core;
 
-namespace StfcMod.Managed.Features;
+namespace SmarterGPT.CommunityMod.Features;
 
 /// <summary>
 /// Static descriptor of a single hook target in the C++ reference mod —

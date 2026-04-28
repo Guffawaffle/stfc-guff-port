@@ -1,4 +1,4 @@
-namespace StfcMod.Managed.Config;
+namespace SmarterGPT.CommunityMod.Config;
 
 /// <summary>
 /// Resolved, in-memory configuration state. Keys are organised by TOML

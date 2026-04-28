@@ -1,9 +1,9 @@
-using StfcMod.Managed.Config;
-using StfcMod.Managed.Core;
-using StfcMod.Managed.Interop;
+using SmarterGPT.CommunityMod.Config;
+using SmarterGPT.CommunityMod.Core;
+using SmarterGPT.CommunityMod.Interop;
 using Tomlyn.Model;
 
-namespace StfcMod.Managed.Features.Diagnostics;
+namespace SmarterGPT.CommunityMod.Features.Diagnostics;
 
 /// <summary>
 /// On-demand IL2CPP type introspection driven by the user's TOML.

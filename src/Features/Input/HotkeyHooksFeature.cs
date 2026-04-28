@@ -1,9 +1,9 @@
-using StfcMod.Managed.Config;
-using StfcMod.Managed.Core;
-using StfcMod.Managed.Features.Diagnostics;
-using StfcMod.Managed.Input;
+using SmarterGPT.CommunityMod.Config;
+using SmarterGPT.CommunityMod.Core;
+using SmarterGPT.CommunityMod.Features.Diagnostics;
+using SmarterGPT.CommunityMod.Input;
 
-namespace StfcMod.Managed.Features.Input;
+namespace SmarterGPT.CommunityMod.Features.Input;
 
 /// <summary>
 /// Thin Tier-1 Harmony hook that bridges

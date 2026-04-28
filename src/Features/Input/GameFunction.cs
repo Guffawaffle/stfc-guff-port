@@ -1,4 +1,4 @@
-namespace StfcMod.Managed.Features.Input;
+namespace SmarterGPT.CommunityMod.Features.Input;
 
 /// <summary>
 /// Bindable game actions. 1:1 mirror of <c>mods/src/patches/gamefunctions.h</c>

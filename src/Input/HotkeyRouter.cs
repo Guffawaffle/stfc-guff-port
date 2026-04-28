@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using StfcMod.Managed.Config;
-using StfcMod.Managed.Features.Diagnostics;
+using SmarterGPT.CommunityMod.Config;
+using SmarterGPT.CommunityMod.Features.Diagnostics;
 
-namespace StfcMod.Managed.Input;
+namespace SmarterGPT.CommunityMod.Input;
 
 /// <summary>
 /// C# parity port of <c>patches/hotkey_router.cc::hotkey_router_screen_update</c>

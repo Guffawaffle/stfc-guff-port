@@ -1,6 +1,6 @@
-using StfcMod.Managed.Config;
+using SmarterGPT.CommunityMod.Config;
 
-namespace StfcMod.Managed.Features.Diagnostics;
+namespace SmarterGPT.CommunityMod.Features.Diagnostics;
 
 /// <summary>
 /// Public seam for an optional private dev-command executor.

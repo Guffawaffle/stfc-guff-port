@@ -1,8 +1,8 @@
 using System.Reflection;
-using StfcMod.Managed.Features.Diagnostics;
-using StfcMod.Managed.Interop;
+using SmarterGPT.CommunityMod.Features.Diagnostics;
+using SmarterGPT.CommunityMod.Interop;
 
-namespace StfcMod.Managed.Input;
+namespace SmarterGPT.CommunityMod.Input;
 
 /// <summary>
 /// Minimal port of the native Hub section-state helpers used by the hotkey

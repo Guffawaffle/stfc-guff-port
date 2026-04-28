@@ -5,10 +5,10 @@ using System.Reflection;
 using System.Security;
 using System.Text;
 using System.Text.RegularExpressions;
-using StfcMod.Managed.Config;
-using StfcMod.Managed.Interop;
+using SmarterGPT.CommunityMod.Config;
+using SmarterGPT.CommunityMod.Interop;
 
-namespace StfcMod.Managed.Features.Diagnostics;
+namespace SmarterGPT.CommunityMod.Features.Diagnostics;
 
 /// <summary>
 /// Minimal managed notification service for toast-backed events.
