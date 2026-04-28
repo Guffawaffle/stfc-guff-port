@@ -54,6 +54,12 @@ public static class Defaults
         // [debug]
         ("debug", "live_query", false),
 
+        // [diagnostics]
+        // log_input_frame_us: when > 0, the input router emits a one-line
+        // breakdown via Logger.Warn for any RouteFrame() whose total
+        // wall-clock cost exceeds this many microseconds. 0 disables.
+        ("diagnostics", "log_input_frame_us", 0L),
+
         // [graphics]
         ("graphics", "allow_cursor",                true),
         ("graphics", "borderless_fullscreen",       true),

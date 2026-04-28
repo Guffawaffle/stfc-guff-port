@@ -23,3 +23,5 @@ local.settings.json
 # Game dumps (large, optional, not source-of-truth in this repo)
 tools/analysis/dumps/*.cs
 tools/analysis/dumps/*.db
+.tmp/
+third_party/bepinex/*.zip

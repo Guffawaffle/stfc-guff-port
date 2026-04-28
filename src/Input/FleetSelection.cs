@@ -583,6 +583,26 @@ public static class FleetSelection
         }
     }
 
+    public static bool CanCancelWarp(ILogger log)
+    {
+        if (s_getCurrentState is null)
+            return false;
+
+        try
+        {
+            if (!TryGetCurrentFleetContext(log, out _, out var fleet))
+                return false;
+
+            var currentState = InvokeInstance(s_getCurrentState, fleet!, null, log, "FleetPlayerData.CurrentState");
+            return Equals(currentState, s_stateWarpCharging) || Equals(currentState, s_stateWarping);
+        }
+        catch (Exception ex)
+        {
+            log.Error("[input] FleetSelection.CanCancelWarp threw.", ex);
+            return false;
+        }
+    }
+
     public static bool RecallCurrent(ILogger log)
     {
         return TryExecuteCurrentFleetAction(

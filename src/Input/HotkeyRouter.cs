@@ -32,6 +32,7 @@ namespace SmarterGPT.CommunityMod.Input;
 public sealed class HotkeyRouter
 {
     private const int EscapeKeyCode = 27;
+    private const int Mouse1KeyCode = 324;
     private static readonly string[] s_routerShortcutKeys =
     {
         "set_hotkeys_disabled",
@@ -102,9 +103,24 @@ public sealed class HotkeyRouter
     /// </summary>
     public bool RouteFrame()
     {
+        var thresholdUs = _config.Get<long>("diagnostics", "log_input_frame_us", fallback: 0L);
+        FrameInstrumentation.BeginFrame(thresholdUs);
+        try
+        {
+            return RouteFrameInner();
+        }
+        finally
+        {
+            FrameInstrumentation.EndFrame(_log);
+        }
+    }
+
+    private bool RouteFrameInner()
+    {
         var shouldAllowOriginal = false;
 
         InputProbe.ResetCache();
+        ViewerManagement.BeginFrame();
         DevCommandPlatform.Tick();
 
         // ─── 1. Always-on enable/disable meta-shortcuts ─────────────
@@ -226,6 +242,10 @@ public sealed class HotkeyRouter
             var hasActionQueueClear = CheckShortcut("action_queue_clear");
             var hadForcedPrimary = ViewerManagement.ConsumeForcedActionPrimary();
             hasActionPrimary = hasActionPrimary || hadForcedPrimary;
+            var canCancelWarp = hasActionRecallCancel && FleetSelection.CanCancelWarp(_log);
+            var suppressMouseWarpCancel = canCancelWarp
+                && InputProbe.IsDown(Mouse1KeyCode)
+                && ViewerManagement.ShouldSuppressMouseWarpCancel(_log);
 
             if (hasActionPrimary || hasActionSecondary || hasActionQueue || hasActionRecall || hasActionRepair || hasActionRecallCancel || hasActionQueueClear)
             {
@@ -236,7 +256,11 @@ public sealed class HotkeyRouter
                         shouldAllowOriginal = true;
                     }
                 }
-                else if (hasActionRecallCancel && FleetSelection.CancelWarp(_log))
+                else if (suppressMouseWarpCancel)
+                {
+                    shouldAllowOriginal = true;
+                }
+                else if (canCancelWarp && FleetSelection.CancelWarp(_log))
                 {
                     shouldAllowOriginal = true;
                 }

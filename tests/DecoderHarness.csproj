@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>SmarterGPT.CommunityMod.DecoderHarness</RootNamespace>
+    <!-- Suppress "downgrade to net6 ref" warnings; we deliberately reuse the
+         BepInEx-targeted source files in a stand-alone .NET 8 host. -->
+    <NoWarn>$(NoWarn);CS1591;NU1701;NU1702</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Pull in only the decoder source files, NOT the BepInEx plugin shell. -->
+    <Compile Include="..\src\Features\BattleLog\*.cs" />
+  </ItemGroup>
+
+</Project>
