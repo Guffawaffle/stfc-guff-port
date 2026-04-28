@@ -8,17 +8,17 @@
 
 ```pwsh
 # Restore + build (after Phase B adds package references)
-dotnet build src/StfcMod.Managed.csproj -c Release
+dotnet build src/SmarterGPT.CommunityMod.csproj -c Release
 
 # Output
-# artifacts/StfcMod.Managed.dll
+# artifacts/SmarterGPT.CommunityMod.dll
 ```
 
 ## Install (Phase B onwards)
 
 1. Install BepInEx 6 IL2CPP into the STFC game folder (pinned version
    documented in this file once Phase B chooses one).
-2. Copy `StfcMod.Managed.dll` into `BepInEx/plugins/StfcMod.Managed/`.
+2. Copy `SmarterGPT.CommunityMod.dll` into `BepInEx/plugins/SmarterGPT.CommunityMod/`.
 3. Launch the game; the plugin should appear in BepInEx's console log and
    `community_patch.log` should appear in the game folder.
 

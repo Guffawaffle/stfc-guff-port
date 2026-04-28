@@ -17,7 +17,7 @@ historical accuracy.
 | Csproj: `src/StfcMod.Managed.csproj` | `src/SmarterGPT.CommunityMod.csproj` |
 | Workspace: `stfc-guff-port.code-workspace` | `scmod.code-workspace` |
 | Sibling C++ fork: `Guffawaffle/stfc-mod` | `Guffawaffle/scmod-legacy` (archived) |
-| Sibling sidecar: `Guffawaffle/stfc-mod-sidecar` | `Guffawaffle/scmod-sidecar` |
+| Sibling sidecar: `Guffawaffle/stfc-mod-sidecar` | `Guffawaffle/scmod-sidecar` (rename pending) |
 | Control-channel request file: `community_patch_dev_commands.jsonl` | `scmod_control_requests.jsonl` |
 | Control-channel response file: `community_patch_dev_responses.jsonl` | `scmod_control_audit.jsonl` |
 

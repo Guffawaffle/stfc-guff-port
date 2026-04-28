@@ -1,21 +1,23 @@
 # Handoff Summary
 
-> **Rebrand note (April 2026):** this document was written under the
-> working name `stfc-guff-port`. The project is now
-> **SmarterGPT Community Mod** (`scmod`). See [docs/REBRAND.md](../REBRAND.md)
-> for the identifier mapping; everything else below is unchanged.
+> **Historical note (April 2026):** this document was authored under the
+> project's working name `stfc-guff-port`, before it was rebranded to
+> **SmarterGPT Community Mod** (`scmod`). Identifier names below have been
+> updated to reflect the current naming; everything else is preserved as
+> originally written.
 
 > Read this first. Then read the audit, then the parity matrix, then the
 > architecture decision.
 
 ## What I audited
 
-The full source tree of `d:\dev\stfc-mod` (Guffawaffle's fork of
-`netniV/stfc-mod`), the live `community_patch_settings.toml` from the user's
-game folder (~140 keys, authoritative shape), `README.md`, `INSTALL.md`,
-`KEYMAPPING.md`, `xmake.lua` build files, and the entire `mods/src/` source
-tree (~140 prime/ headers, 16 patch families, IL2CPP FFI layer, config, and
-utility code). Cross-referenced cached repo memory at
+The full source tree of the C++ Community Patch lineage
+(`Guffawaffle/scmod-legacy`, descended from `netniV/stfc-mod`), the live
+`community_patch_settings.toml` from the user's game folder (~140 keys,
+authoritative shape), `README.md`, `INSTALL.md`, `KEYMAPPING.md`, `xmake.lua`
+build files, and the entire `mods/src/` source tree (~140 prime/ headers,
+16 patch families, IL2CPP FFI layer, config, and utility code).
+Cross-referenced cached repo memory at
 `/memories/repo/stfc-mod-architecture.md` and `/memories/repo/build-workflow.md`
 for ground-truth facts already verified earlier.
 
@@ -25,7 +27,8 @@ matrix; nothing was silently dropped.
 
 ## What repo I created
 
-**Path:** `d:\dev\stfc-guff-port`
+**Repository:** [`Guffawaffle/scmod`](https://github.com/Guffawaffle/scmod)
+(originally created under the working name `stfc-guff-port`).
 
 Local git repo, initialized on `main`, **not** pushed anywhere yet (publishing
 is a later, deliberate step — see Q30 in
@@ -45,7 +48,7 @@ docs/plan/handoff-summary.md           (this file)
 docs/plan/open-questions-and-assumptions.md
 docs/plan/rough-roadmap.md
 docs/plan/runtime-verification-gaps.md
-src/StfcMod.Managed.csproj
+src/SmarterGPT.CommunityMod.csproj
 src/Bootstrap/Plugin.cs
 src/Config/ModConfig.cs
 src/Core/FeatureRegistry.cs

@@ -7,7 +7,8 @@ first runtime-verified patches are in place.
 
 ## Why we are not just continuing the old structure
 
-The existing mod (`stfc-mod`) is a Windows DLL written in C++ that:
+The C++ Community Patch lineage (now archived as `Guffawaffle/scmod-legacy`,
+descended from `netniV/stfc-mod`) is a Windows DLL written in C++ that:
 
 - ships as a `version.dll` proxy that hijacks the Windows DLL search order,
 - exposes a hand-rolled IL2CPP FFI (`mods/src/il2cpp/`),
@@ -58,7 +59,7 @@ A greenfield rewrite is justified because:
 | Logging | **BepInEx logger** + a custom file sink writing `community_patch.log` | Preserve existing log filename; reuse existing on-disk log location |
 | HTTP / sync | **`HttpClient`** | Replaces cpr/libcurl |
 | Serialisation (sync) | **`System.Text.Json`** primarily; protobuf only if a target endpoint requires the existing schema | Reduce native-protobuf dependency |
-| Build | **`dotnet build`** with a single `StfcMod.Managed.csproj` | Standard tooling |
+| Build | **`dotnet build`** with a single `SmarterGPT.CommunityMod.csproj` | Standard tooling |
 | Tests | **xUnit** for pure logic (key parser, TOML round-trip, banner-list parsing); manual runtime verification for patches | Low ceremony |
 
 ### Why MinHook is fallback rather than primary architecture

@@ -248,7 +248,7 @@ ordering by *user-visible regression risk*, which is different.
 ### M∞ — C++ fork sunset
 
 - Once M2 + M4 cover everything the maintainer actually uses, freeze
-  `Guffawaffle/stfc-mod` to upstream-merge-only or archive entirely.
+  `Guffawaffle/scmod-legacy` to upstream-merge-only or archive entirely.
 - `netniV/stfc-mod` upstream activity becomes a *reference* input to the
   port, not a fork target.
 

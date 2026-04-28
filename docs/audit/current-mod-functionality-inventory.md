@@ -1,6 +1,7 @@
 # Current Mod Functionality Inventory
 
-**Source repo audited:** `d:\dev\stfc-mod` (Guffawaffle's fork of `netniV/stfc-mod`)
+**Source repo audited:** the C++ Community Patch lineage
+(`Guffawaffle/scmod-legacy`, descended from `netniV/stfc-mod`)
 **Audited at:** 2026-04-21
 **Audit scope:** Windows-only behaviour. Mac/Linux paths intentionally excluded.
 
@@ -66,7 +67,7 @@ Total **distinct hotkey-mappable actions** (`GameFunction` enum): **~105**.
 
 ## 2. Repository areas inspected
 
-| Area | Path in `stfc-mod` | What it told us |
+| Area | Path in `scmod-legacy` | What it told us |
 |---|---|---|
 | Top-level docs | `README.md`, `INSTALL.md`, `KEYMAPPING.md`, `CONTRIBUTING.md`, `CHANGELOG.md` | User-facing feature list, install workflow, key syntax, fork delta |
 | Build system | `xmake.lua`, `mods/xmake.lua`, `win-proxy-dll/xmake.lua`, `tests/xmake.lua` | Build targets, dependency graph, platform conditionals |

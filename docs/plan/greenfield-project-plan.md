@@ -9,10 +9,11 @@ FFI / detour layers that make per-game-update maintenance fragile.
 
 ## Current state summary
 
-- Reference implementation: `stfc-mod` C++ project, Windows DLL, ~140 game
-  type wrappers, ~16 patch families, 14-category sync subsystem, ~50
-  notification categories, ~105 hotkey-mappable game functions, ~140 TOML
-  config keys.
+- Reference implementation: the C++ Community Patch lineage
+  (`Guffawaffle/scmod-legacy`, descended from `netniV/stfc-mod`) — Windows
+  DLL, ~140 game type wrappers, ~16 patch families, 14-category sync
+  subsystem, ~50 notification categories, ~105 hotkey-mappable game
+  functions, ~140 TOML config keys.
 - See [`docs/audit/current-mod-functionality-inventory.md`](../audit/current-mod-functionality-inventory.md)
   for the full audit; see [`docs/parity/windows-parity-matrix.md`](../parity/windows-parity-matrix.md)
   for the per-feature mapping.
@@ -20,7 +21,7 @@ FFI / detour layers that make per-game-update maintenance fragile.
 
 ## Target state summary
 
-- Single BepInEx IL2CPP plugin DLL (`StfcMod.Managed.dll`) installed via
+- Single BepInEx IL2CPP plugin DLL (`SmarterGPT.CommunityMod.dll`) installed via
   BepInEx's standard plugin folder.
 - TOML config compatible with the existing
   `community_patch_settings.toml` so users (and `modconfig.pages.dev`) do not
@@ -95,7 +96,7 @@ Each category exits when:
 ### Phase 6 — Packaging + release prep
 
 - BepInEx-bundled zip, install instructions.
-- GitHub Actions release workflow producing `StfcMod.Managed.zip` and
+- GitHub Actions release workflow producing `SmarterGPT.CommunityMod.zip` and
   `SHA256SUMS.txt`.
 - `docs/install.md` aimed at end users.
 
@@ -118,7 +119,7 @@ Each category exits when:
 - A working BepInEx 6 IL2CPP install pinned to a known version.
 - Il2CppInterop assemblies regenerated against the current STFC build
   (Unity Mono / IL2CPP version + game version).
-- Access to a current `dump.cs` (already generated in `stfc-mod` for the
+- Access to a current `dump.cs` (already generated in `scmod-legacy` for the
   current STFC build) to identify type and method names.
 - `Tomlyn` or `Tommy` TOML parser package.
 
