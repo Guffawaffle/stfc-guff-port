@@ -863,15 +863,22 @@ public static class ViewerManagement
         if (s_preScanTargetWidgetType is not null && s_preScanTargetWidgetIl2cppType is not null)
         {
             using var _preScanLoop = FrameInstrumentation.Time("HandleSpaceActions.PreScanLoop");
+            object? currentPreScanWidget = null;
+
+            if (TryGetCurrentVisiblePreScanActionContext(log, out var currentPreScanContext)
+                && currentPreScanContext is not null)
+            {
+                currentPreScanWidget = currentPreScanContext.Widget;
+                if (TryHandlePreScanActionContext(currentPreScanContext, hasPrimary, hasSecondary, hasQueue, forcePrimary, log))
+                    return true;
+            }
+
             foreach (var preScanContext in EnumerateVisiblePreScanActionContexts(log))
             {
-                if (hasQueue && TryHandlePreScanQueue(preScanContext, forcePrimary, log))
-                    return true;
+                if (currentPreScanWidget is not null && MatchesWidgetInstance(preScanContext.Widget, currentPreScanWidget))
+                    continue;
 
-                if (hasSecondary && TryHandlePreScanSecondary(preScanContext, log))
-                    return true;
-
-                if (hasPrimary && TryHandlePreScanPrimary(preScanContext, hasQueue, forcePrimary, log))
+                if (TryHandlePreScanActionContext(preScanContext, hasPrimary, hasSecondary, hasQueue, forcePrimary, log))
                     return true;
             }
         }
@@ -1661,6 +1668,17 @@ public static class ViewerManagement
         return false;
     }
 
+    private static bool TryHandlePreScanActionContext(PreScanActionContext preScanContext, bool hasPrimary, bool hasSecondary, bool hasQueue, bool forcePrimary, ILogger log)
+    {
+        if (hasQueue && TryHandlePreScanQueue(preScanContext, forcePrimary, log))
+            return true;
+
+        if (hasSecondary && TryHandlePreScanSecondary(preScanContext, log))
+            return true;
+
+        return hasPrimary && TryHandlePreScanPrimary(preScanContext, hasQueue, forcePrimary, log);
+    }
+
     private static bool TryGetVisibleArmadaViewer(ILogger log, out object? armadaViewer, bool allowSceneScan = false)
     {
         armadaViewer = null;
@@ -2180,6 +2198,29 @@ public static class ViewerManagement
         return false;
     }
 
+    private static bool TryGetCurrentVisiblePreScanActionContext(ILogger log, out PreScanActionContext? preScanContext)
+    {
+        preScanContext = null;
+
+        var detectedPreScanWidget = InteractionDetection.Latest(InteractionObjectKind.PreScanTarget, activeOnly: true);
+        if (detectedPreScanWidget is null)
+            return false;
+
+        FrameInstrumentation.Bump("InteractionDetection(PreScanTargetWidget):latest");
+        if (!TryGetVisiblePreScanController(detectedPreScanWidget, log, out _))
+        {
+            InteractionDetection.MarkObjectViewerInactive(detectedPreScanWidget);
+            return false;
+        }
+
+        TryGetPreScanCachedState(detectedPreScanWidget, out var cachedState);
+        preScanContext = new PreScanActionContext(detectedPreScanWidget, cachedState)
+        {
+            VisibilityConfirmed = true,
+        };
+        return true;
+    }
+
     private static IEnumerable<PreScanActionContext> EnumerateVisiblePreScanActionContexts(ILogger log, bool allowSceneScan = false)
     {
         foreach (var preScanWidget in EnumerateVisiblePreScanWidgets(log, allowSceneScan))
@@ -2502,6 +2543,18 @@ public static class ViewerManagement
 
         cachedState = null;
         return false;
+    }
+
+    private static bool MatchesWidgetInstance(object left, object right)
+    {
+        if (ReferenceEquals(left, right))
+            return true;
+
+        var leftPointer = TryGetObjectPointer(left);
+        if (leftPointer == IntPtr.Zero)
+            return false;
+
+        return leftPointer == TryGetObjectPointer(right);
     }
 
     private static PreScanCachedState GetOrCreatePreScanCachedState(object preScanWidget)
