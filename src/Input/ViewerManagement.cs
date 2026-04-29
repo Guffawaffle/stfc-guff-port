@@ -123,6 +123,7 @@ public static class ViewerManagement
         public IntPtr Pointer { get; }
         public object? VisibilityController { get; set; }
         public object? ScanEngageWidget { get; set; }
+        public object? ArmadaAttackButton { get; set; }
         public object? BattleTargetData { get; set; }
         public object? TargetFleetDeployedData { get; set; }
         public object? HullSpec { get; set; }
@@ -151,6 +152,8 @@ public static class ViewerManagement
                 ScanEngageResolved = true;
             }
 
+            ArmadaAttackButton = cachedState.ArmadaAttackButton;
+
             BattleTargetData = cachedState.BattleTargetData;
             TargetFleetDeployedData = cachedState.TargetFleetDeployedData;
             HullSpec = cachedState.HullSpec;
@@ -169,6 +172,7 @@ public static class ViewerManagement
         public bool ScanEngageCurrentResolved { get; set; }
         public bool ScanEngageCurrent { get; set; }
         public object? ScanEngageWidget { get; set; }
+        public object? ArmadaAttackButton { get; set; }
         public object? BattleTargetData { get; set; }
         public object? TargetFleetDeployedData { get; set; }
         public object? HullSpec { get; set; }
@@ -284,6 +288,7 @@ public static class ViewerManagement
         {
             state.VisibilityController = null;
             state.ScanEngageWidget = null;
+            state.ArmadaAttackButton = null;
             state.BattleTargetData = null;
             state.TargetFleetDeployedData = null;
             state.HullSpec = null;
@@ -304,6 +309,13 @@ public static class ViewerManagement
             && TryInvokeInstanceSilently(s_preScanGetScanEngageButtonsWidget, instance, null, out var scanEngageWidget))
         {
             state.ScanEngageWidget = scanEngageWidget;
+        }
+
+        if (state.ArmadaAttackButton is null
+            && s_preScanGetArmadaAttackButton is not null
+            && TryInvokeInstanceSilently(s_preScanGetArmadaAttackButton, instance, null, out var armadaAttackButton))
+        {
+            state.ArmadaAttackButton = armadaAttackButton;
         }
 
         if (state.VisibilityController is not null && state.ScanEngageWidget is not null)
@@ -2300,17 +2312,27 @@ public static class ViewerManagement
 
     private static bool TryGetCurrentPreScanArmadaAttackButton(PreScanActionContext preScanContext, ILogger log, out object? armadaAttackButton)
     {
-        armadaAttackButton = null;
+        armadaAttackButton = preScanContext.ArmadaAttackButton;
 
-        if (s_preScanGetArmadaAttackButton is null)
+        if (armadaAttackButton is null && s_preScanGetArmadaAttackButton is null)
             return false;
 
-        armadaAttackButton = InvokeInstance(
-            s_preScanGetArmadaAttackButton,
-            preScanContext.Widget,
-            null,
-            log,
-            "PreScanTargetWidget.ArmadaAttackButton");
+        if (armadaAttackButton is null)
+        {
+            armadaAttackButton = InvokeInstance(
+                s_preScanGetArmadaAttackButton!,
+                preScanContext.Widget,
+                null,
+                log,
+                "PreScanTargetWidget.ArmadaAttackButton");
+
+            if (armadaAttackButton is not null)
+            {
+                preScanContext.ArmadaAttackButton = armadaAttackButton;
+                var cachedArmadaAttackButton = armadaAttackButton;
+                UpdatePreScanCachedState(preScanContext.Widget, state => state.ArmadaAttackButton = cachedArmadaAttackButton);
+            }
+        }
 
         return armadaAttackButton is not null
             && IsActionableMonoBehaviour(armadaAttackButton, log, "PreScanTargetWidget.ArmadaAttackButton");
