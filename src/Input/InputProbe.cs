@@ -1,4 +1,5 @@
 using System;
+using System.Linq.Expressions;
 using System.Reflection;
 using SmarterGPT.CommunityMod.Features.Diagnostics;
 using SmarterGPT.CommunityMod.Interop;
@@ -24,6 +25,8 @@ public static class InputProbe
 
     private static MethodInfo? s_getKey;
     private static MethodInfo? s_getKeyDown;
+    private static Func<int, bool>? s_getKeyFast;
+    private static Func<int, bool>? s_getKeyDownFast;
     private static Type? s_keyCodeType;
     private static object?[]? s_argBuffer;
     private static object?[]? s_boxedKeyCodes;
@@ -80,6 +83,9 @@ public static class InputProbe
             log.Warn("[input] UnityEngine.Input.GetKey(KeyCode) / GetKeyDown(KeyCode) not found.");
             return false;
         }
+
+        s_getKeyFast = CreateKeyQueryDelegate(s_getKey);
+        s_getKeyDownFast = CreateKeyQueryDelegate(s_getKeyDown);
 
         s_argBuffer = new object?[1];
         s_boxedKeyCodes = new object?[KeyCodeRange];
@@ -225,6 +231,14 @@ public static class InputProbe
     {
         try
         {
+            var fastQuery = ReferenceEquals(method, s_getKey)
+                ? s_getKeyFast
+                : ReferenceEquals(method, s_getKeyDown)
+                    ? s_getKeyDownFast
+                    : null;
+            if (fastQuery is not null)
+                return fastQuery(keyCode);
+
             var boxedKeyCodes = s_boxedKeyCodes!;
             var boxedKeyCode = boxedKeyCodes[keyCode];
             if (boxedKeyCode is null)
@@ -240,6 +254,23 @@ public static class InputProbe
         catch
         {
             return false;
+        }
+    }
+
+    private static Func<int, bool>? CreateKeyQueryDelegate(MethodInfo method)
+    {
+        if (s_keyCodeType is null)
+            return null;
+
+        try
+        {
+            var keyCode = Expression.Parameter(typeof(int), "keyCode");
+            var call = Expression.Call(method, Expression.Convert(keyCode, s_keyCodeType));
+            return Expression.Lambda<Func<int, bool>>(call, keyCode).Compile();
+        }
+        catch
+        {
+            return null;
         }
     }
 
