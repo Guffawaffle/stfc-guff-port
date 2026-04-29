@@ -174,6 +174,7 @@ public static class ViewerManagement
         public object? HullSpec { get; set; }
         public bool HullTypeResolved { get; set; }
         public int HullType { get; set; }
+        public bool VisibilityConfirmed { get; set; }
     }
 
     // ─── Per-frame scene-scan cache ────────────────────────────────
@@ -2092,7 +2093,10 @@ public static class ViewerManagement
         foreach (var preScanWidget in EnumerateVisiblePreScanWidgets(log, allowSceneScan))
         {
             TryGetPreScanCachedState(preScanWidget, out var cachedState);
-            yield return new PreScanActionContext(preScanWidget, cachedState);
+            yield return new PreScanActionContext(preScanWidget, cachedState)
+            {
+                VisibilityConfirmed = true,
+            };
         }
     }
 
@@ -2219,10 +2223,22 @@ public static class ViewerManagement
 
         if (!preScanContext.ScanEngageCurrentResolved)
         {
-            preScanContext.ScanEngageCurrent = IsCurrentMonoBehaviour(
-                scanEngageWidget,
-                log,
-                "PreScanTargetWidget.ScanEngageButtonsWidget");
+            if (preScanContext.VisibilityConfirmed
+                && preScanContext.CachedState is not null
+                && preScanContext.CachedState.ScanEngageWidget is not null
+                && ReferenceEquals(preScanContext.CachedState.ScanEngageWidget, scanEngageWidget)
+                && preScanContext.CachedState.VisibilityController is not null)
+            {
+                preScanContext.ScanEngageCurrent = true;
+            }
+            else
+            {
+                preScanContext.ScanEngageCurrent = IsCurrentMonoBehaviour(
+                    scanEngageWidget,
+                    log,
+                    "PreScanTargetWidget.ScanEngageButtonsWidget");
+            }
+
             preScanContext.ScanEngageCurrentResolved = true;
             if (!preScanContext.ScanEngageCurrent)
                 preScanContext.ScanEngageWidget = null;
