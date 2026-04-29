@@ -59,6 +59,7 @@ const PLUGIN_ASSEMBLY = "SmarterGPT.CommunityMod";
 const CSPROJ_RELATIVE = "src/SmarterGPT.CommunityMod.csproj";
 const BUILD_CONFIG = process.env.SCMOD_BUILD_CONFIG || "Release";
 const TARGET_FRAMEWORK = "net6.0";
+const NATIVE_PROXY_DLL_NAME = "version.dll";
 
 // Within the build mirror, this is the build output folder.
 const BUILD_OUTPUT_RELATIVE = `src/bin/${BUILD_CONFIG}/${TARGET_FRAMEWORK}`;
@@ -557,8 +558,12 @@ async function commandCycle(options) {
     }
 
     // 3. baseline log mtime, then start game
+    const nativeProxyDetected = exists(paths.nativeProxyDll);
     const baselineLogMtime = exists(paths.logFile)
         ? Number(statSync(paths.logFile).mtimeMs)
+        : 0;
+    const baselineBepInExLogMtime = exists(paths.bepInExLogFile)
+        ? Number(statSync(paths.bepInExLogFile).mtimeMs)
         : 0;
     const start = startGame();
     if (!start.ok) {
@@ -587,11 +592,21 @@ async function commandCycle(options) {
         });
     }
 
-    // 5. wait for fresh boot banner in community_patch.log
+    // 5. wait for a fresh managed boot signal. In hybrid mode the native
+    // C++ version.dll owns community_patch.log, so use BepInEx LogOutput.log.
     const bootDeadline = Date.now() + bootTimeoutSec * 1000;
     let boot = null;
     while (Date.now() < bootDeadline) {
-        if (exists(paths.logFile)) {
+        if (nativeProxyDetected && exists(paths.bepInExLogFile)) {
+            const mt = Number(statSync(paths.bepInExLogFile).mtimeMs);
+            if (mt > baselineBepInExLogMtime) {
+                const candidate = lastManagedBepInExBoot(paths.bepInExLogFile);
+                if (candidate) {
+                    boot = candidate;
+                    break;
+                }
+            }
+        } else if (exists(paths.logFile)) {
             const mt = Number(statSync(paths.logFile).mtimeMs);
             if (mt > baselineLogMtime) {
                 const candidate = lastBootBanner(paths.logFile);
@@ -612,6 +627,7 @@ async function commandCycle(options) {
         deploy: deployResult.data,
         launchedGame: start.data,
         game: proc,
+        nativeProxyDetected,
         boot,
         bootTimeoutSec,
         recentErrors
@@ -662,6 +678,22 @@ function commandLogErrors(options) {
 
 function commandLogBoot(options) {
     const paths = getPaths();
+    if (exists(paths.nativeProxyDll)) {
+        const managedBoot = lastManagedBepInExBoot(paths.bepInExLogFile);
+        if (managedBoot) {
+            if (bool(options.summary)) {
+                return ok({
+                    path: paths.bepInExLogFile,
+                    source: managedBoot.source,
+                    startedAtUtc: managedBoot.startedAtUtc,
+                    lineCount: managedBoot.lines.length,
+                    firstLine: managedBoot.lines[0] ?? null
+                });
+            }
+            return ok(managedBoot);
+        }
+    }
+
     if (!exists(paths.logFile))
         return fail("Log file does not exist.", { path: paths.logFile });
     const boot = lastBootBanner(paths.logFile);
@@ -893,7 +925,10 @@ function getPaths() {
         pluginsRoot,
         deployedDir,
         deployedDll: join(deployedDir, BUILD_DLL_NAME),
+        nativeProxyDll: join(GAME_ROOT, NATIVE_PROXY_DLL_NAME),
         logFile: join(GAME_ROOT, "community_patch.log"),
+        bepInExLogFile: join(GAME_ROOT, "BepInEx", "LogOutput.log"),
+        bepInExErrorLogFile: join(GAME_ROOT, "BepInEx", "ErrorLog.log"),
         settingsToml: join(GAME_ROOT, "community_patch_settings.toml"),
         runtimeVars: join(GAME_ROOT, "community_patch_runtime.vars"),
         dumpCs: resolveDumpCsPath()
@@ -1172,6 +1207,35 @@ function lastBootBanner(logPath) {
         startedAtUtc: ts,
         startedAtMs: ts ? Date.parse(ts) : Number(statSync(logPath).mtimeMs),
         lines: window.map(formatLogLine)
+    };
+}
+
+function lastManagedBepInExBoot(logPath) {
+    if (!exists(logPath)) return null;
+    const lines = readLogLines(logPath);
+    let idx = -1;
+    for (let i = lines.length - 1; i >= 0; i--) {
+        if (/Loading \[SmarterGPT Community Mod/i.test(lines[i]) || /SmarterGPT Community Mod \(scmod\)/i.test(lines[i])) {
+            idx = i;
+            break;
+        }
+    }
+    if (idx < 0) return null;
+
+    const session = lines.slice(idx);
+    const ready = session.some((line) =>
+        /Managed companion loaded without installing Harmony patches|Installed \d+ of \d+ features|Chainloader startup complete/i.test(line)
+    );
+    if (!ready) return null;
+
+    const item = statSync(logPath);
+    return {
+        path: logPath,
+        source: "BepInEx/LogOutput.log",
+        startLine: idx,
+        startedAtUtc: mtime(logPath),
+        startedAtMs: Number(item.mtimeMs),
+        lines: session.map(formatLogLine)
     };
 }
 

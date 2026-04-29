@@ -29,6 +29,7 @@ public static class PluginMetadata
     public const string LogFileName = "community_patch.log";
     public const string LegacyRuntimeVarsName = "community_path_runtime.vars";
     public const string RuntimeVarsName = "community_patch_runtime.vars";
+    public const string NativeProxyFileName = "version.dll";
 
     // scmod-native filenames — these are our invention; safe to rebrand.
     public const string DevCommandRequestFileName = "scmod_control_requests.jsonl";
@@ -63,6 +64,8 @@ public sealed class Plugin : BasePlugin
         var legacyParsedTomlPath = Path.Combine(GameFolder, PluginMetadata.LegacyParsedConfigFileName);
         var legacyRuntimeVarsPath = Path.Combine(GameFolder, PluginMetadata.LegacyRuntimeVarsName);
         var varsPath = Path.Combine(GameFolder, PluginMetadata.RuntimeVarsName);
+        var nativeProxyPath = Path.Combine(GameFolder, PluginMetadata.NativeProxyFileName);
+        var nativeCommunityPatchDetected = File.Exists(nativeProxyPath);
         var configExists = File.Exists(tomlPath);
 
         _log = new Logger(Log, logPath);
@@ -81,6 +84,8 @@ public sealed class Plugin : BasePlugin
         _log.Info($"  Log: {PluginMetadata.LogFileName}");
         _log.Info($"  Cfg: {PluginMetadata.ConfigFileName}");
         _log.Info($"  Var: {PluginMetadata.RuntimeVarsName}");
+        if (nativeCommunityPatchDetected)
+            _log.Info($"  Native: {PluginMetadata.NativeProxyFileName} detected");
         _log.Info("");
         _log.Info("=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=");
         _log.Info("");
@@ -132,7 +137,11 @@ public sealed class Plugin : BasePlugin
                 }
             }
 
-            try
+            if (nativeCommunityPatchDetected)
+            {
+                _log.Info($"Native Community Patch detected; leaving {PluginMetadata.RuntimeVarsName} ownership to the native runtime.");
+            }
+            else try
             {
                 _log.Info($"Creating {PluginMetadata.RuntimeVarsName} (resolved configuration)");
                 RuntimeVarsWriter.Write(varsPath, state);
@@ -152,6 +161,15 @@ public sealed class Plugin : BasePlugin
         _log.Info("");
         _log.Info("=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=");
         _log.Info("");
+
+        var allowManagedPatchHooks = _config?.Get<bool>("control", "managed_patch_hooks", fallback: false) ?? false;
+        if (nativeCommunityPatchDetected && !allowManagedPatchHooks)
+        {
+            _log.Info($"Native Community Patch {PluginMetadata.NativeProxyFileName} detected; managed patch hooks disabled.");
+            _log.Info("Set [control] managed_patch_hooks = true to force managed Harmony patches alongside native hooks for experiments.");
+            _log.Info("Managed companion loaded without installing Harmony patches.");
+            return;
+        }
 
         _patches = new PatchRegistry(PluginMetadata.PluginGuid, _log);
         _features = new FeatureRegistry();

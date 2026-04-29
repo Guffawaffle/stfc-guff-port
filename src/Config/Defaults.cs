@@ -48,6 +48,7 @@ public static class Defaults
         ("control", "hotkeys_enabled",       true),
         ("control", "hotkeys_extended",      true),
         ("control", "managed_input_router",  false),
+        ("control", "managed_patch_hooks",   false),
         ("control", "queue_enabled",         true),
         ("control", "select_timer",          500L),
         ("control", "use_scopely_hotkeys",   false),

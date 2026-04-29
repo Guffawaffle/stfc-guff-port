@@ -14,6 +14,9 @@ Default posture:
   routing and per-frame action handling.
 - The managed input router is available for parity work and experiments only
   when explicitly enabled with `[control] managed_input_router = true`.
+- When the native Windows proxy `version.dll` is present, managed Harmony patch
+  installation is disabled by default. This avoids duplicate native/managed
+  hooks on the same IL2CPP methods.
 
 ## Why
 
@@ -35,10 +38,16 @@ managed hot path has diminishing returns and higher regression risk.
   input.
 - If a managed hot-path feature is reintroduced, validate it against both hitch
   timing and downstream UI stability before making it default-on.
+- Do not run native C++ hooks and managed Harmony hooks against the same target
+  methods unless the test is intentionally exercising that collision surface.
 
 ## Current Flags
 
 `[control] managed_input_router = false` is the default.
+
+`[control] managed_patch_hooks = false` is the default native-coexistence
+setting. When `version.dll` exists beside `prime.exe`, the managed plugin loads
+but does not install Harmony patches unless this flag is set to true.
 
 When false, the following managed hot-path support is skipped even if the
 corresponding `[patches]` entries are true:

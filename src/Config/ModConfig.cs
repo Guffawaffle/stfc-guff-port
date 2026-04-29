@@ -39,6 +39,7 @@ public sealed class ControlConfig
     public bool HotkeysEnabled { get; init; } = true;
     public bool HotkeysExtended { get; init; } = true;
     public bool ManagedInputRouter { get; init; } = false;
+    public bool ManagedPatchHooks { get; init; } = false;
     public bool QueueEnabled { get; init; } = true;
     public bool UseScopelyHotkeys { get; init; } = false;
     public bool AllowKeyFallthrough { get; init; } = true;
