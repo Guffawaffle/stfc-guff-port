@@ -37,6 +37,7 @@ public sealed class ObjectTrackerFeature : FeatureBase
     {
         TrackedObjects.Reset();
         InteractionDetection.Reset();
+        ViewerManagement.ResetInteractionCaches();
         ResolveSeedHelpers();
 
         var patchedTargets = 0;
@@ -383,6 +384,7 @@ public sealed class ObjectTrackerFeature : FeatureBase
     {
         TrackedObjects.Unregister(__instance);
         InteractionDetection.Unregister(__instance);
+        ViewerManagement.ForgetPreScanActionState(__instance);
     }
 
     private static void NavigationActivePostfix(object __instance)
@@ -414,10 +416,12 @@ public sealed class ObjectTrackerFeature : FeatureBase
     private static void ObjectViewerActivePostfix(object __instance)
     {
         InteractionDetection.MarkObjectViewerActive(__instance);
+        ViewerManagement.WarmPreScanActionState(__instance);
     }
 
     private static void ObjectViewerInactivePrefix(object __instance)
     {
         InteractionDetection.MarkObjectViewerInactive(__instance);
+        ViewerManagement.ForgetPreScanActionState(__instance);
     }
 }

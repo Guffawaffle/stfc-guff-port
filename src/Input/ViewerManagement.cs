@@ -102,6 +102,72 @@ public static class ViewerManagement
     private static object? s_cachedStarNodeViewer;
     private static object? s_cachedNavigationController;
     private static object? s_cachedArmadaViewer;
+    private static readonly Dictionary<IntPtr, PreScanCachedState> s_preScanStateByPointer = new();
+    private static readonly List<PreScanCachedState> s_preScanStateByReference = new();
+
+    private sealed class PreScanCachedState
+    {
+        public PreScanCachedState(object widget, IntPtr pointer)
+        {
+            Widget = widget;
+            Pointer = pointer;
+            HullType = HullTypeAny;
+        }
+
+        public object Widget { get; set; }
+        public IntPtr Pointer { get; }
+        public object? VisibilityController { get; set; }
+        public object? ScanEngageWidget { get; set; }
+        public object? BattleTargetData { get; set; }
+        public object? TargetFleetDeployedData { get; set; }
+        public object? HullSpec { get; set; }
+        public bool HullTypeResolved { get; set; }
+        public int HullType { get; set; }
+    }
+
+    private sealed class PreScanActionContext
+    {
+        public PreScanActionContext(object widget, PreScanCachedState? cachedState)
+        {
+            Widget = widget;
+            HullType = HullTypeAny;
+            CachedState = cachedState;
+
+            if (cachedState is null)
+                return;
+
+            VisibilityController = cachedState.VisibilityController;
+
+            if (cachedState.ScanEngageWidget is not null)
+            {
+                ScanEngageWidget = cachedState.ScanEngageWidget;
+                ScanEngageResolved = true;
+            }
+
+            BattleTargetData = cachedState.BattleTargetData;
+            TargetFleetDeployedData = cachedState.TargetFleetDeployedData;
+            HullSpec = cachedState.HullSpec;
+
+            if (cachedState.HullTypeResolved)
+            {
+                HullType = cachedState.HullType;
+                HullTypeResolved = true;
+            }
+        }
+
+        public object Widget { get; }
+        public PreScanCachedState? CachedState { get; }
+        public object? VisibilityController { get; set; }
+        public bool ScanEngageResolved { get; set; }
+        public bool ScanEngageCurrentResolved { get; set; }
+        public bool ScanEngageCurrent { get; set; }
+        public object? ScanEngageWidget { get; set; }
+        public object? BattleTargetData { get; set; }
+        public object? TargetFleetDeployedData { get; set; }
+        public object? HullSpec { get; set; }
+        public bool HullTypeResolved { get; set; }
+        public int HullType { get; set; }
+    }
 
     // ─── Per-frame scene-scan cache ────────────────────────────────
     // PERF NOTE (incremental backing toward typed Il2CppInterop wrappers):
@@ -130,6 +196,88 @@ public static class ViewerManagement
         s_scanCacheAll.Clear();
         s_scanCacheSingle.Clear();
         s_scanCacheSingleNullKeys.Clear();
+    }
+
+    public static void ResetInteractionCaches()
+    {
+        s_cachedPreScanWidgets.Clear();
+        s_cachedMiningViewer = null;
+        s_cachedStarNodeViewer = null;
+        s_cachedNavigationController = null;
+        s_cachedArmadaViewer = null;
+        s_preScanStateByPointer.Clear();
+        s_preScanStateByReference.Clear();
+    }
+
+    public static void WarmPreScanActionState(object? instance)
+    {
+        if (instance is null || !IsPreScanWidget(instance) || !s_resolveAttempted)
+            return;
+
+        var state = GetOrCreatePreScanCachedState(instance);
+        state.Widget = instance;
+        state.VisibilityController = null;
+        state.ScanEngageWidget = null;
+        state.BattleTargetData = null;
+        state.TargetFleetDeployedData = null;
+        state.HullSpec = null;
+        state.HullTypeResolved = false;
+        state.HullType = HullTypeAny;
+
+        if (s_preScanGetVisibilityController is not null
+            && TryInvokeInstanceSilently(s_preScanGetVisibilityController, instance, null, out var visibilityController))
+        {
+            state.VisibilityController = visibilityController;
+        }
+
+        if (s_preScanGetScanEngageButtonsWidget is not null
+            && TryInvokeInstanceSilently(s_preScanGetScanEngageButtonsWidget, instance, null, out var scanEngageWidget))
+        {
+            state.ScanEngageWidget = scanEngageWidget;
+        }
+
+        if (s_preScanGetBattleTargetData is null
+            || s_battleTargetGetTargetFleetDeployedData is null
+            || s_fleetDeployedGetHull is null
+            || s_hullSpecGetType is null
+            || !TryInvokeInstanceSilently(s_preScanGetBattleTargetData, instance, null, out var battleTargetData)
+            || battleTargetData is null)
+        {
+            return;
+        }
+
+        state.BattleTargetData = battleTargetData;
+
+        if (!TryInvokeInstanceSilently(s_battleTargetGetTargetFleetDeployedData, battleTargetData, null, out var deployedFleetData)
+            || deployedFleetData is null)
+        {
+            return;
+        }
+
+        state.TargetFleetDeployedData = deployedFleetData;
+
+        if (!TryInvokeInstanceSilently(s_fleetDeployedGetHull, deployedFleetData, null, out var hullSpec)
+            || hullSpec is null)
+        {
+            return;
+        }
+
+        state.HullSpec = hullSpec;
+
+        if (TryInvokeInstanceSilently(s_hullSpecGetType, hullSpec, null, out var hullType)
+            && TryConvertToInt32(hullType, out var convertedHullType))
+        {
+            state.HullType = convertedHullType;
+            state.HullTypeResolved = true;
+        }
+    }
+
+    public static void ForgetPreScanActionState(object? instance)
+    {
+        if (instance is null || !IsPreScanWidget(instance))
+            return;
+
+        RemovePreScanCachedState(instance);
     }
 
     public static bool EnsureResolved(ILogger log)
@@ -590,17 +738,8 @@ public static class ViewerManagement
         if (s_preScanTargetWidgetType is not null && s_preScanTargetWidgetIl2cppType is not null)
         {
             using var _preScanLoop = FrameInstrumentation.Time("HandleSpaceActions.PreScanLoop");
-            foreach (var preScanWidget in EnumeratePreScanWidgets(log))
+            foreach (var preScanContext in EnumerateVisiblePreScanActionContexts(log))
             {
-                var visibilityController = InvokeInstance(
-                    s_preScanGetVisibilityController!,
-                    preScanWidget,
-                    null,
-                    log,
-                    "PreScanTargetWidget.VisibilityController");
-                if (visibilityController is null || !IsShownOrShowing(visibilityController, log))
-                    continue;
-
                 if (miningViewer is not null)
                 {
                     if (hasSecondary && TryHandleMiningSecondary(miningViewer, log))
@@ -617,13 +756,13 @@ public static class ViewerManagement
                     }
                 }
 
-                if (hasQueue && TryHandlePreScanQueue(preScanWidget, forcePrimary, log))
+                if (hasQueue && TryHandlePreScanQueue(preScanContext, forcePrimary, log))
                     return true;
 
-                if (hasSecondary && TryHandlePreScanSecondary(preScanWidget, log))
+                if (hasSecondary && TryHandlePreScanSecondary(preScanContext, log))
                     return true;
 
-                if (hasPrimary && TryHandlePreScanPrimary(preScanWidget, hasQueue, forcePrimary, log))
+                if (hasPrimary && TryHandlePreScanPrimary(preScanContext, hasQueue, forcePrimary, log))
                     return true;
             }
         }
@@ -847,12 +986,14 @@ public static class ViewerManagement
                 out _);
     }
 
-    private static bool TryHandlePreScanQueue(object preScanWidget, bool forcePrimary, ILogger log)
+    private static bool TryHandlePreScanQueue(PreScanActionContext preScanContext, bool forcePrimary, ILogger log)
     {
         if (s_preScanGetAddToQueueButtonWidget is null
             || s_preScanOnAddToQueueClicked is null
             || !IsQueueUnlocked(log))
             return false;
+
+        var preScanWidget = preScanContext.Widget;
 
         var addToQueueButtonWidget = InvokeInstance(
             s_preScanGetAddToQueueButtonWidget,
@@ -866,7 +1007,7 @@ public static class ViewerManagement
         if (!IsCurrentMonoBehaviour(addToQueueButtonWidget, log, "PreScanTargetWidget.AddToQueueButtonWidget"))
             return false;
 
-        var hullType = GetBattleTargetHullType(preScanWidget, log);
+        var hullType = GetBattleTargetHullType(preScanContext, log);
         if (hullType == HullTypeArmadaTarget)
             return false;
         if (hullType == HullTypeAny && !forcePrimary)
@@ -890,50 +1031,32 @@ public static class ViewerManagement
         return true;
     }
 
-    private static bool TryHandlePreScanSecondary(object preScanWidget, ILogger log)
+    private static bool TryHandlePreScanSecondary(PreScanActionContext preScanContext, ILogger log)
     {
         if (s_preScanGetScanEngageButtonsWidget is null || s_scanEngageOnScanButtonClicked is null)
             return false;
 
-        var scanEngageWidget = InvokeInstance(
-            s_preScanGetScanEngageButtonsWidget,
-            preScanWidget,
-            null,
-            log,
-            "PreScanTargetWidget.ScanEngageButtonsWidget");
-        if (scanEngageWidget is null)
-            return false;
-
-        if (!IsCurrentMonoBehaviour(scanEngageWidget, log, "PreScanTargetWidget.ScanEngageButtonsWidget"))
+        if (!TryGetCurrentScanEngageWidget(preScanContext, log, out var scanEngageWidget))
             return false;
 
         return TryInvokeInstance(
             s_scanEngageOnScanButtonClicked,
-            scanEngageWidget,
+            scanEngageWidget!,
             null,
             log,
             "ScanEngageButtonsWidget.OnScanButtonClicked",
             out _);
     }
 
-    private static bool TryHandlePreScanPrimary(object preScanWidget, bool hasQueue, bool forcePrimary, ILogger log)
+    private static bool TryHandlePreScanPrimary(PreScanActionContext preScanContext, bool hasQueue, bool forcePrimary, ILogger log)
     {
         if (s_preScanGetScanEngageButtonsWidget is null)
             return false;
 
-        var scanEngageWidget = InvokeInstance(
-            s_preScanGetScanEngageButtonsWidget,
-            preScanWidget,
-            null,
-            log,
-            "PreScanTargetWidget.ScanEngageButtonsWidget");
-        if (scanEngageWidget is null)
+        if (!TryGetCurrentScanEngageWidget(preScanContext, log, out var scanEngageWidget))
             return false;
 
-        if (!IsCurrentMonoBehaviour(scanEngageWidget, log, "PreScanTargetWidget.ScanEngageButtonsWidget"))
-            return false;
-
-        var hullType = GetBattleTargetHullType(preScanWidget, log);
+        var hullType = GetBattleTargetHullType(preScanContext, log);
 
         if (hullType == HullTypeAny)
         {
@@ -944,7 +1067,7 @@ public static class ViewerManagement
 
                 return TryInvokeInstance(
                     s_scanEngageOnEngageButtonClicked,
-                    scanEngageWidget,
+                    scanEngageWidget!,
                     null,
                     log,
                     "ScanEngageButtonsWidget.OnEngageButtonClicked",
@@ -964,7 +1087,7 @@ public static class ViewerManagement
                 ? null
                 : InvokeInstance(
                     s_preScanGetArmadaAttackButton,
-                    preScanWidget,
+                    preScanContext.Widget,
                     null,
                     log,
                     "PreScanTargetWidget.ArmadaAttackButton");
@@ -973,7 +1096,7 @@ public static class ViewerManagement
                 && s_preScanOnArmadaAttackButtonClick is not null
                 && TryInvokeInstance(
                     s_preScanOnArmadaAttackButtonClick,
-                    preScanWidget,
+                    preScanContext.Widget,
                     null,
                     log,
                     "PreScanTargetWidget.OnArmadaAttackButtonClick",
@@ -986,7 +1109,7 @@ public static class ViewerManagement
             {
                 return TryInvokeInstance(
                     s_scanEngageOnArmadaButtonClicked,
-                    scanEngageWidget,
+                    scanEngageWidget!,
                     null,
                     log,
                     "ScanEngageButtonsWidget.OnArmadaButtonClicked",
@@ -1001,7 +1124,7 @@ public static class ViewerManagement
 
         return TryInvokeInstance(
             s_scanEngageOnEngageButtonClicked,
-            scanEngageWidget,
+            scanEngageWidget!,
             null,
             log,
             "ScanEngageButtonsWidget.OnEngageButtonClicked",
@@ -1628,6 +1751,78 @@ public static class ViewerManagement
             out _);
     }
 
+    private static int GetBattleTargetHullType(PreScanActionContext preScanContext, ILogger log)
+    {
+        if (preScanContext.HullTypeResolved)
+            return preScanContext.HullType;
+
+        if (s_preScanGetBattleTargetData is null || s_battleTargetGetTargetFleetDeployedData is null || s_fleetDeployedGetHull is null || s_hullSpecGetType is null)
+            return HullTypeAny;
+
+        var battleTargetData = preScanContext.BattleTargetData;
+        if (battleTargetData is null)
+        {
+            battleTargetData = InvokeInstance(
+                s_preScanGetBattleTargetData,
+                preScanContext.Widget,
+                null,
+                log,
+                "PreScanTargetWidget.BattleTargetData");
+            preScanContext.BattleTargetData = battleTargetData;
+            UpdatePreScanCachedState(preScanContext.Widget, state => state.BattleTargetData = battleTargetData);
+        }
+
+        if (battleTargetData is null)
+            return HullTypeAny;
+
+        var deployedFleetData = preScanContext.TargetFleetDeployedData;
+        if (deployedFleetData is null)
+        {
+            deployedFleetData = InvokeInstance(
+                s_battleTargetGetTargetFleetDeployedData,
+                battleTargetData,
+                null,
+                log,
+                "BattleTargetData.TargetFleetDeployedData");
+            preScanContext.TargetFleetDeployedData = deployedFleetData;
+            UpdatePreScanCachedState(preScanContext.Widget, state => state.TargetFleetDeployedData = deployedFleetData);
+        }
+
+        if (deployedFleetData is null)
+            return HullTypeAny;
+
+        var hullSpec = preScanContext.HullSpec;
+        if (hullSpec is null)
+        {
+            hullSpec = InvokeInstance(
+                s_fleetDeployedGetHull,
+                deployedFleetData,
+                null,
+                log,
+                "FleetDeployedData.Hull");
+            preScanContext.HullSpec = hullSpec;
+            UpdatePreScanCachedState(preScanContext.Widget, state => state.HullSpec = hullSpec);
+        }
+
+        if (hullSpec is null)
+            return HullTypeAny;
+
+        var hullType = InvokeInstance(
+            s_hullSpecGetType,
+            hullSpec,
+            null,
+            log,
+            "HullSpec.Type");
+        preScanContext.HullType = TryConvertToInt32(hullType, out var value) ? value : HullTypeAny;
+        preScanContext.HullTypeResolved = true;
+        UpdatePreScanCachedState(preScanContext.Widget, state =>
+        {
+            state.HullType = preScanContext.HullType;
+            state.HullTypeResolved = true;
+        });
+        return preScanContext.HullType;
+    }
+
     private static int GetBattleTargetHullType(object preScanWidget, ILogger log)
     {
         if (s_preScanGetBattleTargetData is null || s_battleTargetGetTargetFleetDeployedData is null || s_fleetDeployedGetHull is null || s_hullSpecGetType is null)
@@ -1904,13 +2099,85 @@ public static class ViewerManagement
 
     private static bool HasVisiblePreScanTarget(ILogger log)
     {
-        foreach (var preScanWidget in EnumeratePreScanWidgets(log))
-        {
-            if (TryGetVisiblePreScanController(preScanWidget, log, out _))
-                return true;
-        }
+        foreach (var ignored in EnumerateVisiblePreScanWidgets(log))
+            return true;
 
         return false;
+    }
+
+    private static IEnumerable<PreScanActionContext> EnumerateVisiblePreScanActionContexts(ILogger log, bool allowSceneScan = false)
+    {
+        foreach (var preScanWidget in EnumerateVisiblePreScanWidgets(log, allowSceneScan))
+        {
+            TryGetPreScanCachedState(preScanWidget, out var cachedState);
+            yield return new PreScanActionContext(preScanWidget, cachedState);
+        }
+    }
+
+    private static IEnumerable<object> EnumerateVisiblePreScanWidgets(ILogger log, bool allowSceneScan = false)
+    {
+        var detectedPreScanWidgets = InteractionDetection.Snapshot(InteractionObjectKind.PreScanTarget, activeOnly: true);
+        if (detectedPreScanWidgets.Count > 0)
+        {
+            FrameInstrumentation.Bump("InteractionDetection(PreScanTargetWidget):hit");
+            var yielded = false;
+            for (int index = 0; index < detectedPreScanWidgets.Count; index++)
+            {
+                if (!TryGetVisiblePreScanController(detectedPreScanWidgets[index], log, out _))
+                {
+                    InteractionDetection.MarkObjectViewerInactive(detectedPreScanWidgets[index]);
+                    continue;
+                }
+
+                yielded = true;
+                yield return detectedPreScanWidgets[index];
+            }
+
+            if (yielded)
+                yield break;
+        }
+
+        var trackedPreScanWidgets = TrackedObjects.Snapshot(s_preScanTargetWidgetType!);
+        if (trackedPreScanWidgets.Count > 0)
+        {
+            FrameInstrumentation.Bump("TrackedObjects(PreScanTargetWidget):hit");
+            for (int index = 0; index < trackedPreScanWidgets.Count; index++)
+            {
+                if (TryGetVisiblePreScanController(trackedPreScanWidgets[index], log, out _))
+                    yield return trackedPreScanWidgets[index];
+            }
+            yield break;
+        }
+
+        if (TryReusePreScanWidgets(log, out var reusableWidgets))
+        {
+            FrameInstrumentation.Bump("FindObjectsOfType(PreScanTargetWidget):reuse");
+            for (int index = 0; index < reusableWidgets.Count; index++)
+            {
+                if (TryGetVisiblePreScanController(reusableWidgets[index], log, out _))
+                    yield return reusableWidgets[index];
+            }
+            yield break;
+        }
+
+        if (!allowSceneScan)
+        {
+            FrameInstrumentation.Bump("FindObjectsOfType(PreScanTargetWidget):skipped");
+            yield break;
+        }
+
+        foreach (var widget in EnumerateObjectsOfType(
+            s_preScanTargetWidgetType!,
+            s_preScanTargetWidgetIl2cppType,
+            log,
+            "FindObjectsOfType(PreScanTargetWidget)"))
+        {
+            if (!TryGetVisiblePreScanController(widget, log, out _))
+                continue;
+
+            InteractionDetection.MarkObjectViewerActive(widget);
+            yield return widget;
+        }
     }
 
     private static bool TryGetVisiblePreScanController(object preScanWidget, ILogger log, out object? visibilityController)
@@ -1922,13 +2189,122 @@ public static class ViewerManagement
 
     private static bool TryGetPreScanVisibilityController(object preScanWidget, ILogger log, out object? visibilityController)
     {
+        if (TryGetPreScanCachedState(preScanWidget, out var cachedState)
+            && cachedState?.VisibilityController is not null)
+        {
+            visibilityController = cachedState.VisibilityController;
+            return true;
+        }
+
         visibilityController = InvokeInstance(
             s_preScanGetVisibilityController!,
             preScanWidget,
             null,
             log,
             "PreScanTargetWidget.VisibilityController");
+
+        if (visibilityController is not null)
+        {
+            var cachedVisibilityController = visibilityController;
+            UpdatePreScanCachedState(preScanWidget, state => state.VisibilityController = cachedVisibilityController);
+        }
+
         return visibilityController is not null;
+    }
+
+    private static bool TryGetCurrentScanEngageWidget(PreScanActionContext preScanContext, ILogger log, out object? scanEngageWidget)
+    {
+        if (!preScanContext.ScanEngageResolved)
+        {
+            preScanContext.ScanEngageWidget = InvokeInstance(
+                s_preScanGetScanEngageButtonsWidget!,
+                preScanContext.Widget,
+                null,
+                log,
+                "PreScanTargetWidget.ScanEngageButtonsWidget");
+            preScanContext.ScanEngageResolved = true;
+            if (preScanContext.ScanEngageWidget is not null)
+            {
+                UpdatePreScanCachedState(
+                    preScanContext.Widget,
+                    state => state.ScanEngageWidget = preScanContext.ScanEngageWidget);
+            }
+        }
+
+        scanEngageWidget = preScanContext.ScanEngageWidget;
+        if (scanEngageWidget is null)
+            return false;
+
+        if (!preScanContext.ScanEngageCurrentResolved)
+        {
+            preScanContext.ScanEngageCurrent = IsCurrentMonoBehaviour(
+                scanEngageWidget,
+                log,
+                "PreScanTargetWidget.ScanEngageButtonsWidget");
+            preScanContext.ScanEngageCurrentResolved = true;
+            if (!preScanContext.ScanEngageCurrent)
+                preScanContext.ScanEngageWidget = null;
+        }
+
+        return preScanContext.ScanEngageCurrent;
+    }
+
+    private static bool TryGetPreScanCachedState(object preScanWidget, out PreScanCachedState? cachedState)
+    {
+        var pointer = TryGetObjectPointer(preScanWidget);
+        if (pointer != IntPtr.Zero && s_preScanStateByPointer.TryGetValue(pointer, out cachedState))
+        {
+            cachedState.Widget = preScanWidget;
+            return true;
+        }
+
+        for (int index = s_preScanStateByReference.Count - 1; index >= 0; index--)
+        {
+            if (!ReferenceEquals(s_preScanStateByReference[index].Widget, preScanWidget))
+                continue;
+
+            cachedState = s_preScanStateByReference[index];
+            return true;
+        }
+
+        cachedState = null;
+        return false;
+    }
+
+    private static PreScanCachedState GetOrCreatePreScanCachedState(object preScanWidget)
+    {
+        if (TryGetPreScanCachedState(preScanWidget, out var cachedState) && cachedState is not null)
+            return cachedState;
+
+        var pointer = TryGetObjectPointer(preScanWidget);
+        cachedState = new PreScanCachedState(preScanWidget, pointer);
+        if (pointer != IntPtr.Zero)
+            s_preScanStateByPointer[pointer] = cachedState;
+        else
+            s_preScanStateByReference.Add(cachedState);
+
+        return cachedState;
+    }
+
+    private static void UpdatePreScanCachedState(object preScanWidget, Action<PreScanCachedState> update)
+    {
+        update(GetOrCreatePreScanCachedState(preScanWidget));
+    }
+
+    private static void RemovePreScanCachedState(object preScanWidget)
+    {
+        var pointer = TryGetObjectPointer(preScanWidget);
+        if (pointer != IntPtr.Zero)
+        {
+            s_preScanStateByPointer.Remove(pointer);
+            return;
+        }
+
+        for (int index = s_preScanStateByReference.Count - 1; index >= 0; index--)
+        {
+            if (ReferenceEquals(s_preScanStateByReference[index].Widget, preScanWidget))
+                s_preScanStateByReference.RemoveAt(index);
+        }
     }
 
     private static bool IsVisibleMiningViewer(object miningViewer, ILogger log)
@@ -2193,13 +2569,32 @@ public static class ViewerManagement
 
         try
         {
-            using var _t = FrameInstrumentation.Time("MethodInfo.Invoke");
+            using var _t = FrameInstrumentation.Time($"MethodInfo.Invoke:{context}");
             result = method.Invoke(coercedTarget, args);
             return true;
         }
         catch (Exception ex)
         {
             log.Warn($"[input] {context} failed ({ex.GetType().Name}).");
+            return false;
+        }
+    }
+
+    private static bool TryInvokeInstanceSilently(MethodInfo method, object target, object?[]? args, out object? result)
+    {
+        result = null;
+
+        var coercedTarget = CoerceTargetForDeclaringTypeSilently(method.DeclaringType!, target);
+        if (coercedTarget is null)
+            return false;
+
+        try
+        {
+            result = method.Invoke(coercedTarget, args);
+            return true;
+        }
+        catch
+        {
             return false;
         }
     }
@@ -2215,5 +2610,54 @@ public static class ViewerManagement
             log.Warn($"[input] {context}: IntPtr rebind to {declaringType.FullName} failed ({coercion.RebindException.GetType().Name}).");
 
         return null;
+    }
+
+    private static object? CoerceTargetForDeclaringTypeSilently(Type declaringType, object target)
+    {
+        return Il2CppTargetCoercion.TryCoerceForDeclaringType(declaringType, target).Target;
+    }
+
+    private static bool IsPreScanWidget(object instance)
+    {
+        if (s_preScanTargetWidgetType is not null && s_preScanTargetWidgetType.IsInstanceOfType(instance))
+            return true;
+
+        return MatchesTypeName(instance, "PreScanTargetWidget");
+    }
+
+    private static bool MatchesTypeName(object instance, string simpleName)
+    {
+        for (var cursor = instance.GetType(); cursor is not null; cursor = cursor.BaseType)
+        {
+            if (string.Equals(cursor.Name, simpleName, StringComparison.Ordinal))
+                return true;
+            if (cursor.FullName is not null && cursor.FullName.EndsWith($".{simpleName}", StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static IntPtr TryGetObjectPointer(object instance)
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+
+        try
+        {
+            var type = instance.GetType();
+            var property = type.GetProperty("Pointer", flags);
+            if (property?.PropertyType == typeof(IntPtr))
+                return (IntPtr)(property.GetValue(instance) ?? IntPtr.Zero);
+
+            var field = type.GetField("Pointer", flags);
+            if (field?.FieldType == typeof(IntPtr))
+                return (IntPtr)(field.GetValue(instance) ?? IntPtr.Zero);
+        }
+        catch
+        {
+            return IntPtr.Zero;
+        }
+
+        return IntPtr.Zero;
     }
 }
