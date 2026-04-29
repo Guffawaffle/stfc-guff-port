@@ -97,6 +97,20 @@ public static class FrameInstrumentation
         s_samples.Add(new Sample { Label = label, Ticks = 0, InvocationCount = 1 });
     }
 
+    public static long CaptureExternalStartTicks()
+    {
+        if (!s_armed)
+            return 0;
+        return Stopwatch.GetTimestamp();
+    }
+
+    public static void RecordExternal(string label, long startTicks)
+    {
+        if (!s_armed || startTicks == 0)
+            return;
+        Record(label, Stopwatch.GetTimestamp() - startTicks);
+    }
+
     public static void EndFrame(ILogger log)
     {
         if (!s_armed)

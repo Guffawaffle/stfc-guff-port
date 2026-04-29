@@ -209,6 +209,7 @@ public sealed class ObjectTrackerFeature : FeatureBase
             type,
             "Show",
             parameterCount: 0,
+            prefix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerLifecycleTimingPrefix)),
             postfix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerActivePostfix))) ? 1 : 0;
         patchedTargets += TryPatchOptionalNamed(
             patches,
@@ -216,13 +217,15 @@ public sealed class ObjectTrackerFeature : FeatureBase
             type,
             "Hide",
             parameterCount: 1,
-            prefix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerInactivePrefix))) ? 1 : 0;
+            prefix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerInactivePrefix)),
+            postfix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerLifecycleTimingPostfix))) ? 1 : 0;
         patchedTargets += TryPatchOptionalNamed(
             patches,
             attemptedTargets,
             type,
             "ContextChanged",
             parameterCount: 0,
+            prefix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerLifecycleTimingPrefix)),
             postfix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerActivePostfix))) ? 1 : 0;
         patchedTargets += TryPatchOptionalNamed(
             patches,
@@ -230,6 +233,7 @@ public sealed class ObjectTrackerFeature : FeatureBase
             type,
             "OnDidBindContext",
             parameterCount: 0,
+            prefix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerLifecycleTimingPrefix)),
             postfix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerActivePostfix))) ? 1 : 0;
         patchedTargets += TryPatchOptionalNamed(
             patches,
@@ -237,6 +241,7 @@ public sealed class ObjectTrackerFeature : FeatureBase
             type,
             "SetWidgetData",
             parameterCount: 0,
+            prefix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerLifecycleTimingPrefix)),
             postfix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerActivePostfix))) ? 1 : 0;
         patchedTargets += TryPatchOptionalNamed(
             patches,
@@ -244,13 +249,15 @@ public sealed class ObjectTrackerFeature : FeatureBase
             type,
             "OnAboutToReleaseContext",
             parameterCount: 0,
-            prefix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerInactivePrefix))) ? 1 : 0;
+            prefix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerInactivePrefix)),
+            postfix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerLifecycleTimingPostfix))) ? 1 : 0;
         patchedTargets += TryPatchOptionalNamed(
             patches,
             attemptedTargets,
             type,
             "BindDataContext",
             parameterCount: 2,
+            prefix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerLifecycleTimingPrefix)),
             postfix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerActivePostfix))) ? 1 : 0;
         patchedTargets += TryPatchOptionalNamed(
             patches,
@@ -258,6 +265,7 @@ public sealed class ObjectTrackerFeature : FeatureBase
             type,
             "ShowWithFleet",
             parameterCount: 1,
+            prefix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerLifecycleTimingPrefix)),
             postfix: Patch(typeof(ObjectTrackerFeature), nameof(ObjectViewerActivePostfix))) ? 1 : 0;
 
         return patchedTargets;
@@ -417,15 +425,36 @@ public sealed class ObjectTrackerFeature : FeatureBase
         ViewerManagement.ForgetSetCourseActionState(__instance);
     }
 
-    private static void ObjectViewerActivePostfix(object __instance)
+    private static void ObjectViewerLifecycleTimingPrefix(out long __state)
     {
+        __state = FrameInstrumentation.CaptureExternalStartTicks();
+    }
+
+    private static void ObjectViewerActivePostfix(MethodBase __originalMethod, object __instance, long __state)
+    {
+        RecordObjectViewerLifecycle(__originalMethod, __state);
         InteractionDetection.MarkObjectViewerActive(__instance);
         ViewerManagement.WarmPreScanActionState(__instance);
     }
 
-    private static void ObjectViewerInactivePrefix(object __instance)
+    private static void ObjectViewerInactivePrefix(object __instance, out long __state)
     {
+        __state = FrameInstrumentation.CaptureExternalStartTicks();
         InteractionDetection.MarkObjectViewerInactive(__instance);
         ViewerManagement.ForgetPreScanActionState(__instance);
+    }
+
+    private static void ObjectViewerLifecycleTimingPostfix(MethodBase __originalMethod, long __state)
+    {
+        RecordObjectViewerLifecycle(__originalMethod, __state);
+    }
+
+    private static void RecordObjectViewerLifecycle(MethodBase __originalMethod, long __state)
+    {
+        var declaringName = __originalMethod.DeclaringType?.Name;
+        if (string.IsNullOrEmpty(declaringName))
+            return;
+
+        FrameInstrumentation.RecordExternal($"Lifecycle:{declaringName}.{__originalMethod.Name}", __state);
     }
 }

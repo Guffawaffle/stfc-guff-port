@@ -124,6 +124,8 @@ public static class ViewerManagement
         public object? VisibilityController { get; set; }
         public object? ScanEngageWidget { get; set; }
         public object? ArmadaAttackButton { get; set; }
+        public bool ArmadaAttackButtonActionableResolved { get; set; }
+        public bool ArmadaAttackButtonActionable { get; set; }
         public object? BattleTargetData { get; set; }
         public object? TargetFleetDeployedData { get; set; }
         public object? HullSpec { get; set; }
@@ -153,6 +155,8 @@ public static class ViewerManagement
             }
 
             ArmadaAttackButton = cachedState.ArmadaAttackButton;
+            ArmadaAttackButtonActionableResolved = cachedState.ArmadaAttackButtonActionableResolved;
+            ArmadaAttackButtonActionable = cachedState.ArmadaAttackButtonActionable;
 
             BattleTargetData = cachedState.BattleTargetData;
             TargetFleetDeployedData = cachedState.TargetFleetDeployedData;
@@ -173,6 +177,8 @@ public static class ViewerManagement
         public bool ScanEngageCurrent { get; set; }
         public object? ScanEngageWidget { get; set; }
         public object? ArmadaAttackButton { get; set; }
+        public bool ArmadaAttackButtonActionableResolved { get; set; }
+        public bool ArmadaAttackButtonActionable { get; set; }
         public object? BattleTargetData { get; set; }
         public object? TargetFleetDeployedData { get; set; }
         public object? HullSpec { get; set; }
@@ -281,7 +287,7 @@ public static class ViewerManagement
         state.Widget = instance;
 
         var frameToken = FrameInstrumentation.CurrentFrameToken;
-        if (state.LastSuccessfulWarmFrameToken == frameToken)
+        if (state.LastSuccessfulWarmFrameToken == frameToken && state.HullTypeResolved)
             return;
 
         if (state.LastWarmFrameToken != frameToken)
@@ -289,6 +295,8 @@ public static class ViewerManagement
             state.VisibilityController = null;
             state.ScanEngageWidget = null;
             state.ArmadaAttackButton = null;
+            state.ArmadaAttackButtonActionableResolved = false;
+            state.ArmadaAttackButtonActionable = false;
             state.BattleTargetData = null;
             state.TargetFleetDeployedData = null;
             state.HullSpec = null;
@@ -316,6 +324,51 @@ public static class ViewerManagement
             && TryInvokeInstanceSilently(s_preScanGetArmadaAttackButton, instance, null, out var armadaAttackButton))
         {
             state.ArmadaAttackButton = armadaAttackButton;
+        }
+
+        if (!state.ArmadaAttackButtonActionableResolved
+            && state.ArmadaAttackButton is not null
+            && s_behaviourGetIsActiveAndEnabled is not null
+            && TryInvokeInstanceSilently(s_behaviourGetIsActiveAndEnabled, state.ArmadaAttackButton, null, out var armadaAttackButtonEnabled)
+            && armadaAttackButtonEnabled is bool isArmadaAttackButtonActionable)
+        {
+            state.ArmadaAttackButtonActionable = isArmadaAttackButtonActionable;
+            state.ArmadaAttackButtonActionableResolved = true;
+        }
+
+        if (!state.HullTypeResolved
+            && s_preScanGetBattleTargetData is not null
+            && s_battleTargetGetTargetFleetDeployedData is not null
+            && s_fleetDeployedGetHull is not null
+            && s_hullSpecGetType is not null)
+        {
+            if (state.BattleTargetData is null
+                && TryInvokeInstanceSilently(s_preScanGetBattleTargetData, instance, null, out var battleTargetData))
+            {
+                state.BattleTargetData = battleTargetData;
+            }
+
+            if (state.BattleTargetData is not null
+                && state.TargetFleetDeployedData is null
+                && TryInvokeInstanceSilently(s_battleTargetGetTargetFleetDeployedData, state.BattleTargetData, null, out var deployedFleetData))
+            {
+                state.TargetFleetDeployedData = deployedFleetData;
+            }
+
+            if (state.TargetFleetDeployedData is not null
+                && state.HullSpec is null
+                && TryInvokeInstanceSilently(s_fleetDeployedGetHull, state.TargetFleetDeployedData, null, out var hullSpec))
+            {
+                state.HullSpec = hullSpec;
+            }
+
+            if (state.HullSpec is not null
+                && TryInvokeInstanceSilently(s_hullSpecGetType, state.HullSpec, null, out var hullType)
+                && TryConvertToInt32(hullType, out var hullTypeValue))
+            {
+                state.HullType = hullTypeValue;
+                state.HullTypeResolved = true;
+            }
         }
 
         if (state.VisibilityController is not null && state.ScanEngageWidget is not null)
@@ -790,27 +843,28 @@ public static class ViewerManagement
 
         var miningViewer = GetVisibleMiningObjectViewer(log);
 
+        if (miningViewer is not null)
+        {
+            if (hasSecondary && TryHandleMiningSecondary(miningViewer, log))
+                return true;
+
+            if (hasPrimary && s_miningMineClicked is not null && TryInvokeInstance(
+                s_miningMineClicked,
+                miningViewer,
+                null,
+                log,
+                "MiningObjectViewerWidget.MineClicked",
+                out _))
+            {
+                return true;
+            }
+        }
+
         if (s_preScanTargetWidgetType is not null && s_preScanTargetWidgetIl2cppType is not null)
         {
             using var _preScanLoop = FrameInstrumentation.Time("HandleSpaceActions.PreScanLoop");
             foreach (var preScanContext in EnumerateVisiblePreScanActionContexts(log))
             {
-                if (miningViewer is not null)
-                {
-                    if (hasSecondary && TryHandleMiningSecondary(miningViewer, log))
-                        return true;
-                    if (hasPrimary && s_miningMineClicked is not null && TryInvokeInstance(
-                        s_miningMineClicked,
-                        miningViewer,
-                        null,
-                        log,
-                        "MiningObjectViewerWidget.MineClicked",
-                        out _))
-                    {
-                        return true;
-                    }
-                }
-
                 if (hasQueue && TryHandlePreScanQueue(preScanContext, forcePrimary, log))
                     return true;
 
@@ -1114,8 +1168,34 @@ public static class ViewerManagement
         if (!TryGetCurrentScanEngageWidget(preScanContext, log, out var scanEngageWidget))
             return false;
 
-        if (TryInvokePreScanArmadaPrimary(preScanContext, log))
-            return true;
+        var hullType = GetBattleTargetHullType(preScanContext, log);
+        var canActionPrimary = hullType != HullTypeAny;
+
+        if (hullType == HullTypeArmadaTarget)
+        {
+            if (TryGetVisibleArmadaViewer(log, out _))
+            {
+                canActionPrimary = false;
+            }
+        }
+        else if (forcePrimary)
+        {
+            canActionPrimary = true;
+        }
+
+        if (!canActionPrimary)
+        {
+            if (hullType == HullTypeAny)
+            {
+                s_forceActionPrimaryNextFrame = true;
+                return true;
+            }
+
+            return false;
+        }
+
+        if (hullType == HullTypeArmadaTarget)
+            return TryInvokePreScanArmadaPrimary(preScanContext, log);
 
         if (s_scanEngageOnEngageButtonClicked is null)
             return false;
@@ -2334,8 +2414,38 @@ public static class ViewerManagement
             }
         }
 
-        return armadaAttackButton is not null
+        if (armadaAttackButton is not null
+            && preScanContext.VisibilityConfirmed
+            && preScanContext.CachedState is not null
+            && preScanContext.ArmadaAttackButtonActionableResolved
+            && preScanContext.CachedState.ArmadaAttackButtonActionableResolved
+            && preScanContext.CachedState.ArmadaAttackButton is not null
+            && ReferenceEquals(preScanContext.CachedState.ArmadaAttackButton, armadaAttackButton))
+        {
+            return preScanContext.ArmadaAttackButtonActionable;
+        }
+
+        var isActionable = armadaAttackButton is not null
             && IsActionableMonoBehaviour(armadaAttackButton, log, "PreScanTargetWidget.ArmadaAttackButton");
+
+        preScanContext.ArmadaAttackButtonActionableResolved = armadaAttackButton is not null;
+        preScanContext.ArmadaAttackButtonActionable = isActionable;
+
+        if (armadaAttackButton is not null)
+        {
+            var cachedArmadaAttackButton = armadaAttackButton;
+            var cachedIsActionable = isActionable;
+            UpdatePreScanCachedState(preScanContext.Widget, state =>
+            {
+                if (ReferenceEquals(state.ArmadaAttackButton, cachedArmadaAttackButton))
+                {
+                    state.ArmadaAttackButtonActionableResolved = true;
+                    state.ArmadaAttackButtonActionable = cachedIsActionable;
+                }
+            });
+        }
+
+        return isActionable;
     }
 
     private static bool TryInvokePreScanArmadaPrimary(PreScanActionContext preScanContext, ILogger log)

@@ -119,22 +119,28 @@ public sealed class HotkeyRouter
     {
         var shouldAllowOriginal = false;
 
-        InputProbe.ResetCache();
+        using (FrameInstrumentation.Time("RouteFrame.ResetCache"))
+            InputProbe.ResetCache();
+
         ViewerManagement.BeginFrame();
-        DevCommandPlatform.Tick();
+        using (FrameInstrumentation.Time("RouteFrame.DevTick"))
+            DevCommandPlatform.Tick();
 
         // ─── 1. Always-on enable/disable meta-shortcuts ─────────────
-        if (CheckShortcut("set_hotkeys_disabled"))
+        using (FrameInstrumentation.Time("RouteFrame.MetaShortcuts"))
         {
-            _config.Set("control", "hotkeys_enabled", false);
-            _log.Warn("[hotkeyhooks] Hotkeys DISABLED via shortcut.");
-            return false;
-        }
-        if (CheckShortcut("set_hotkeys_enabled"))
-        {
-            _config.Set("control", "hotkeys_enabled", true);
-            _log.Warn("[hotkeyhooks] Hotkeys ENABLED via shortcut.");
-            return false;
+            if (CheckShortcut("set_hotkeys_disabled"))
+            {
+                _config.Set("control", "hotkeys_enabled", false);
+                _log.Warn("[hotkeyhooks] Hotkeys DISABLED via shortcut.");
+                return false;
+            }
+            if (CheckShortcut("set_hotkeys_enabled"))
+            {
+                _config.Set("control", "hotkeys_enabled", true);
+                _log.Warn("[hotkeyhooks] Hotkeys ENABLED via shortcut.");
+                return false;
+            }
         }
 
         var hotkeysEnabled = _config.Get<bool>("control", "hotkeys_enabled", fallback: true);
@@ -145,52 +151,62 @@ public sealed class HotkeyRouter
         if (!hotkeysEnabled)
             return true;
 
-        var isInChat = HubState.IsInChat();
-
-        // ─── 2.5. Suppress hotkeys while typing in a focused TMP input ─
-        // Mirrors the C++ Key::IsInputFocused() guard so typing in chat,
-        // numeric slider fields, and similar UI text boxes does not fire
-        // gameplay shortcuts. Escape clears focus instead of routing to the
-        // exit-guard logic.
-        if (InputProbe.IsDown(EscapeKeyCode) && (InputProbe.IsInputFocused() || isInChat))
+        bool isInChat;
+        using (FrameInstrumentation.Time("RouteFrame.FocusGate"))
         {
-            InputProbe.ClearInputFocus();
-            return false;
-        }
+            isInChat = HubState.IsInChat();
 
-        if (InputProbe.IsInputFocused())
-        {
-            return true;
+            // ─── 2.5. Suppress hotkeys while typing in a focused TMP input ─
+            // Mirrors the C++ Key::IsInputFocused() guard so typing in chat,
+            // numeric slider fields, and similar UI text boxes does not fire
+            // gameplay shortcuts. Escape clears focus instead of routing to the
+            // exit-guard logic.
+            if (InputProbe.IsDown(EscapeKeyCode) && (InputProbe.IsInputFocused() || isInChat))
+            {
+                InputProbe.ClearInputFocus();
+                return false;
+            }
+
+            if (InputProbe.IsInputFocused())
+            {
+                return true;
+            }
         }
 
         // ─── 3. Quit (Win-only; matches C++ #ifdef _WIN32 path) ─────
-        if (CheckShortcut("quit"))
+        using (FrameInstrumentation.Time("RouteFrame.QuitShortcut"))
         {
-            _log.Warn("[hotkeyhooks] Quit shortcut pressed; terminating process.");
-            try { Win32.TerminateProcess(Win32.GetCurrentProcess(), 0); }
-            catch (Exception ex) { _log.Error("[hotkeyhooks] TerminateProcess failed.", ex); }
-            return false;
+            if (CheckShortcut("quit"))
+            {
+                _log.Warn("[hotkeyhooks] Quit shortcut pressed; terminating process.");
+                try { Win32.TerminateProcess(Win32.GetCurrentProcess(), 0); }
+                catch (Exception ex) { _log.Error("[hotkeyhooks] TerminateProcess failed.", ex); }
+                return false;
+            }
         }
 
-        if (!isInChat)
+        using (FrameInstrumentation.Time("RouteFrame.ChatAndSelection"))
         {
-            if (CheckShortcut("select_current") && FleetSelection.SelectCurrent(_log))
-                return false;
+            if (!isInChat)
+            {
+                if (CheckShortcut("select_current") && FleetSelection.SelectCurrent(_log))
+                    return false;
 
-            var showChat = CheckShortcut("show_chat");
-            var showChatSide1 = CheckShortcut("show_chatside1");
-            var showChatSide2 = CheckShortcut("show_chatside2");
-            if (showChat || showChatSide1 || showChatSide2)
-                ChatHotkeys.HandleShowChat(showChatSide1 || showChatSide2, _log);
-        }
-        else
-        {
-            if (CheckShortcut("select_chatglobal") && ChatHotkeys.SelectChannelGlobal(_log))
-                return false;
-            if (CheckShortcut("select_chatalliance") && ChatHotkeys.SelectChannelAlliance(_log))
-                return false;
-            if (CheckShortcut("select_chatprivate") && ChatHotkeys.SelectChannelPrivate(_log))
-                return false;
+                var showChat = CheckShortcut("show_chat");
+                var showChatSide1 = CheckShortcut("show_chatside1");
+                var showChatSide2 = CheckShortcut("show_chatside2");
+                if (showChat || showChatSide1 || showChatSide2)
+                    ChatHotkeys.HandleShowChat(showChatSide1 || showChatSide2, _log);
+            }
+            else
+            {
+                if (CheckShortcut("select_chatglobal") && ChatHotkeys.SelectChannelGlobal(_log))
+                    return false;
+                if (CheckShortcut("select_chatalliance") && ChatHotkeys.SelectChannelAlliance(_log))
+                    return false;
+                if (CheckShortcut("select_chatprivate") && ChatHotkeys.SelectChannelPrivate(_log))
+                    return false;
+            }
         }
 
         // ─── 4. Ship selection 1..8 (owns its own double-tap state) ─
@@ -202,87 +218,104 @@ public sealed class HotkeyRouter
         var selectTimerMs = (int)_config.Get<long>("control", "select_timer", fallback: 500L);
         var locateDisabled = _config.Get<bool>("ui", "disable_preview_locate", fallback: false);
 
-        if (FleetSelection.HandleShipSelection(_selectShipBindings, selectTimerMs, locateDisabled, _log))
+        using (FrameInstrumentation.Time("RouteFrame.ShipSelection"))
         {
-            return false; // suppress original; ship-select key consumed
+            if (FleetSelection.HandleShipSelection(_selectShipBindings, selectTimerMs, locateDisabled, _log))
+            {
+                return false; // suppress original; ship-select key consumed
+            }
         }
 
         // ─── 5. Generic dispatcher (table-driven) ───────────────────
         // Same rule: bound-and-handled key suppresses original.
-        var dispatchDecision = _dispatcher.Dispatch();
-        if (dispatchDecision == DispatchDecision.HandledStop)
+        using (FrameInstrumentation.Time("RouteFrame.Dispatch"))
         {
-            return false;
-        }
-        if (dispatchDecision == DispatchDecision.HandledAllowOriginal)
-        {
-            shouldAllowOriginal = true;
-        }
-
-        if (InputProbe.IsDown(EscapeKeyCode) && ViewerManagement.DidHideViewers(_log))
-        {
-            return false;
+            var dispatchDecision = _dispatcher.Dispatch();
+            if (dispatchDecision == DispatchDecision.HandledStop)
+            {
+                return false;
+            }
+            if (dispatchDecision == DispatchDecision.HandledAllowOriginal)
+            {
+                shouldAllowOriginal = true;
+            }
         }
 
-        var pressedActionPrimary = CheckShortcut("action_primary");
-        if ((pressedActionPrimary || InputProbe.IsDown(EscapeKeyCode)) && ViewerManagement.TryDismissRewardsScreen(_log))
+        using (FrameInstrumentation.Time("RouteFrame.HideViewers"))
         {
-            return false;
+            if (InputProbe.IsDown(EscapeKeyCode) && ViewerManagement.DidHideViewers(_log))
+            {
+                return false;
+            }
+        }
+
+        bool pressedActionPrimary;
+        using (FrameInstrumentation.Time("RouteFrame.PrimaryActionGate"))
+        {
+            pressedActionPrimary = CheckShortcut("action_primary");
+            if ((pressedActionPrimary || InputProbe.IsDown(EscapeKeyCode)) && ViewerManagement.TryDismissRewardsScreen(_log))
+            {
+                return false;
+            }
         }
 
         var hasActionPrimary = pressedActionPrimary;
 
-        if (!isInChat && HubState.IsInSystemOrGalaxyOrStarbase())
+        using (FrameInstrumentation.Time("RouteFrame.WorldActions"))
         {
-            var hasActionQueue = CheckShortcut("action_queue");
-            var hasActionSecondary = CheckShortcut("action_secondary");
-            var hasActionRecall = CheckShortcut("action_recall");
-            var hasActionRepair = CheckShortcut("action_repair");
-            var hasActionRecallCancel = CheckShortcut("action_recall_cancel");
-            var hasActionQueueClear = CheckShortcut("action_queue_clear");
-            var hadForcedPrimary = ViewerManagement.ConsumeForcedActionPrimary();
-            hasActionPrimary = hasActionPrimary || hadForcedPrimary;
-            var canCancelWarp = hasActionRecallCancel && FleetSelection.CanCancelWarp(_log);
-            var suppressMouseWarpCancel = canCancelWarp
-                && InputProbe.IsDown(Mouse1KeyCode)
-                && ViewerManagement.ShouldSuppressMouseWarpCancel(_log);
-
-            if (hasActionPrimary || hasActionSecondary || hasActionQueue || hasActionRecall || hasActionRepair || hasActionRecallCancel || hasActionQueueClear)
+            if (!isInChat && HubState.IsInSystemOrGalaxyOrStarbase())
             {
-                if (hasActionQueueClear)
+                var hasActionQueue = CheckShortcut("action_queue");
+                var hasActionSecondary = CheckShortcut("action_secondary");
+                var hasActionRecall = CheckShortcut("action_recall");
+                var hasActionRepair = CheckShortcut("action_repair");
+                var hasActionRecallCancel = CheckShortcut("action_recall_cancel");
+                var hasActionQueueClear = CheckShortcut("action_queue_clear");
+                var hadForcedPrimary = ViewerManagement.ConsumeForcedActionPrimary();
+                hasActionPrimary = hasActionPrimary || hadForcedPrimary;
+                var canCancelWarp = hasActionRecallCancel && FleetSelection.CanCancelWarp(_log);
+                var suppressMouseWarpCancel = canCancelWarp
+                    && InputProbe.IsDown(Mouse1KeyCode)
+                    && ViewerManagement.ShouldSuppressMouseWarpCancel(_log);
+
+                if (hasActionPrimary || hasActionSecondary || hasActionQueue || hasActionRecall || hasActionRepair || hasActionRecallCancel || hasActionQueueClear)
                 {
-                    if (FleetSelection.ClearQueue(_log))
+                    if (hasActionQueueClear)
+                    {
+                        if (FleetSelection.ClearQueue(_log))
+                        {
+                            shouldAllowOriginal = true;
+                        }
+                    }
+                    else if (suppressMouseWarpCancel)
                     {
                         shouldAllowOriginal = true;
                     }
-                }
-                else if (suppressMouseWarpCancel)
-                {
-                    shouldAllowOriginal = true;
-                }
-                else if (canCancelWarp && FleetSelection.CancelWarp(_log))
-                {
-                    shouldAllowOriginal = true;
-                }
-                else
-                {
-                    if (ViewerManagement.HandleSpaceActions(hasActionPrimary, hasActionSecondary, hasActionQueue, hadForcedPrimary, _log))
+                    else if (canCancelWarp && FleetSelection.CancelWarp(_log))
                     {
                         shouldAllowOriginal = true;
                     }
-                    else if (hasActionRecall && FleetSelection.RecallCurrent(_log))
+                    else
                     {
-                        shouldAllowOriginal = true;
-                    }
-                    else if (hasActionRepair && FleetSelection.RepairCurrent(_log))
-                    {
-                        shouldAllowOriginal = true;
+                        if (ViewerManagement.HandleSpaceActions(hasActionPrimary, hasActionSecondary, hasActionQueue, hadForcedPrimary, _log))
+                        {
+                            shouldAllowOriginal = true;
+                        }
+                        else if (hasActionRecall && FleetSelection.RecallCurrent(_log))
+                        {
+                            shouldAllowOriginal = true;
+                        }
+                        else if (hasActionRepair && FleetSelection.RepairCurrent(_log))
+                        {
+                            shouldAllowOriginal = true;
+                        }
                     }
                 }
             }
         }
 
-        ViewerManagement.TickInfoPending(_log);
+        using (FrameInstrumentation.Time("RouteFrame.TickInfoPending"))
+            ViewerManagement.TickInfoPending(_log);
 
         // ─── 6. Escape exit guard (PR-aligned behaviour) ───────────
         // Escape is handled explicitly here rather than by the generic
@@ -293,10 +326,13 @@ public sealed class HotkeyRouter
         //   disable_escape_exit = true,
         //   escape_exit_timer > 0       -> double-tap within the window
         //                                  falls through to original
-        var escapeDecision = TryHandleEscapeExit();
-        if (escapeDecision.HasValue)
+        using (FrameInstrumentation.Time("RouteFrame.EscapeExit"))
         {
-            return escapeDecision.Value;
+            var escapeDecision = TryHandleEscapeExit();
+            if (escapeDecision.HasValue)
+            {
+                return escapeDecision.Value;
+            }
         }
 
         // ─── 7. No binding matched ─────────────────────────────────
@@ -333,6 +369,8 @@ public sealed class HotkeyRouter
     /// </summary>
     private bool CheckShortcut(string tomlKey)
     {
+        using var _t = FrameInstrumentation.Time($"CheckShortcut:{tomlKey}");
+
         if (!_routerBindings.TryGetValue(tomlKey, out var bindings))
             return false;
 

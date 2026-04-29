@@ -14,6 +14,9 @@ public static class HubState
     private static MethodInfo? s_getSectionManager;
     private static MethodInfo? s_getCurrentSection;
     private static Type? s_sectionIdType;
+    private static long s_cachedSectionFrameToken = -1;
+    private static bool s_cachedSectionResolved;
+    private static object? s_cachedCurrentSection;
     private static object? s_chatPrivateMessage;
     private static object? s_chatAlliance;
     private static object? s_chatMain;
@@ -89,16 +92,28 @@ public static class HubState
 
     private static object? GetCurrentSection()
     {
+        var frameToken = FrameInstrumentation.CurrentFrameToken;
+        if (s_cachedSectionResolved && s_cachedSectionFrameToken == frameToken)
+            return s_cachedCurrentSection;
+
+        s_cachedSectionFrameToken = frameToken;
+        s_cachedSectionResolved = true;
+
         if (s_getSectionManager is null || s_getCurrentSection is null)
+        {
+            s_cachedCurrentSection = null;
             return null;
+        }
 
         try
         {
             var sectionManager = s_getSectionManager.Invoke(null, null);
-            return sectionManager is null ? null : s_getCurrentSection.Invoke(sectionManager, null);
+            s_cachedCurrentSection = sectionManager is null ? null : s_getCurrentSection.Invoke(sectionManager, null);
+            return s_cachedCurrentSection;
         }
         catch
         {
+            s_cachedCurrentSection = null;
             return null;
         }
     }

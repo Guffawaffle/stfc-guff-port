@@ -26,6 +26,7 @@ public static class InputProbe
     private static MethodInfo? s_getKeyDown;
     private static Type? s_keyCodeType;
     private static object?[]? s_argBuffer;
+    private static object?[]? s_boxedKeyCodes;
     private static MethodInfo? s_eventSystemGetCurrent;
     private static MethodInfo? s_eventSystemGetCurrentSelectedGameObject;
     private static MethodInfo? s_eventSystemSetSelectedGameObject;
@@ -33,9 +34,14 @@ public static class InputProbe
     private static MethodInfo? s_tmpInputFieldGetIsFocused;
     private static MethodInfo? s_il2cppTypeFrom;
     private static object? s_tmpInputFieldIl2cppType;
+    private static object?[]? s_tmpInputFieldArgs;
     private static bool s_focusResolutionAttempted;
     private static bool s_focusResolved;
     private static sbyte s_inputFocused;
+    private static object? s_cachedEventSystem;
+    private static IntPtr s_cachedSelectedGameObjectPointer;
+    private static bool s_cachedSelectedInputFieldResolved;
+    private static object? s_cachedSelectedInputField;
 
     // Tri-state per-frame cache: 0 = unknown, 1 = true, -1 = false.
     private static readonly sbyte[] s_pressed = new sbyte[KeyCodeRange];
@@ -76,6 +82,7 @@ public static class InputProbe
         }
 
         s_argBuffer = new object?[1];
+        s_boxedKeyCodes = new object?[KeyCodeRange];
         ResolveInputFocusApis(log);
         return true;
     }
@@ -104,14 +111,34 @@ public static class InputProbe
             s_inputFocused = -1;
             try
             {
-                var eventSystem = s_eventSystemGetCurrent!.Invoke(null, null);
+                var eventSystem = GetCurrentEventSystem();
                 if (eventSystem is null) return false;
 
                 var selectedGameObject = InvokeInstance(s_eventSystemGetCurrentSelectedGameObject!, eventSystem, null);
-                if (selectedGameObject is null) return false;
+                if (selectedGameObject is null)
+                {
+                    s_cachedSelectedGameObjectPointer = IntPtr.Zero;
+                    s_cachedSelectedInputFieldResolved = true;
+                    s_cachedSelectedInputField = null;
+                    return false;
+                }
 
-                var inputField = InvokeInstance(s_gameObjectGetComponent!, selectedGameObject,
-                    new object?[] { s_tmpInputFieldIl2cppType });
+                var selectedGameObjectPointer = TryGetObjectPointer(selectedGameObject);
+                object? inputField;
+                if (selectedGameObjectPointer != IntPtr.Zero
+                    && s_cachedSelectedInputFieldResolved
+                    && s_cachedSelectedGameObjectPointer == selectedGameObjectPointer)
+                {
+                    inputField = s_cachedSelectedInputField;
+                }
+                else
+                {
+                    inputField = InvokeInstance(s_gameObjectGetComponent!, selectedGameObject, s_tmpInputFieldArgs);
+                    s_cachedSelectedGameObjectPointer = selectedGameObjectPointer;
+                    s_cachedSelectedInputFieldResolved = true;
+                    s_cachedSelectedInputField = inputField;
+                }
+
                 if (inputField is null) return false;
 
                 var focused = InvokeInstance(s_tmpInputFieldGetIsFocused!, inputField, null);
@@ -123,6 +150,10 @@ public static class InputProbe
             catch
             {
                 s_inputFocused = -1;
+                s_cachedEventSystem = null;
+                s_cachedSelectedGameObjectPointer = IntPtr.Zero;
+                s_cachedSelectedInputFieldResolved = false;
+                s_cachedSelectedInputField = null;
             }
         }
 
@@ -130,7 +161,6 @@ public static class InputProbe
     }
 
     /// <summary>
-    /// Clears focus from the currently selected <c>TMP_InputField</c>, if any.
     /// Mirrors the C++ <c>Key::ClearInputFocus()</c> helper.
     /// </summary>
     public static void ClearInputFocus()
@@ -139,14 +169,13 @@ public static class InputProbe
 
         try
         {
-            var eventSystem = s_eventSystemGetCurrent!.Invoke(null, null);
+            var eventSystem = GetCurrentEventSystem();
             if (eventSystem is null) return;
 
             var selectedGameObject = InvokeInstance(s_eventSystemGetCurrentSelectedGameObject!, eventSystem, null);
             if (selectedGameObject is null) return;
 
-            var inputField = InvokeInstance(s_gameObjectGetComponent!, selectedGameObject,
-                new object?[] { s_tmpInputFieldIl2cppType });
+            var inputField = InvokeInstance(s_gameObjectGetComponent!, selectedGameObject, s_tmpInputFieldArgs);
             if (inputField is null) return;
 
             var focused = InvokeInstance(s_tmpInputFieldGetIsFocused!, inputField, null);
@@ -154,6 +183,9 @@ public static class InputProbe
 
             InvokeInstance(s_eventSystemSetSelectedGameObject!, eventSystem, new object?[] { null });
             s_inputFocused = -1;
+            s_cachedSelectedGameObjectPointer = IntPtr.Zero;
+            s_cachedSelectedInputFieldResolved = false;
+            s_cachedSelectedInputField = null;
         }
         catch
         {
@@ -193,9 +225,15 @@ public static class InputProbe
     {
         try
         {
-            // KeyCode is a real System.Enum on the Il2Cpp side, so we can
-            // construct a boxed value with Enum.ToObject.
-            s_argBuffer![0] = Enum.ToObject(s_keyCodeType!, keyCode);
+            var boxedKeyCodes = s_boxedKeyCodes!;
+            var boxedKeyCode = boxedKeyCodes[keyCode];
+            if (boxedKeyCode is null)
+            {
+                boxedKeyCode = Enum.ToObject(s_keyCodeType!, keyCode);
+                boxedKeyCodes[keyCode] = boxedKeyCode;
+            }
+
+            s_argBuffer![0] = boxedKeyCode;
             var result = method.Invoke(null, s_argBuffer);
             return result is bool b && b;
         }
@@ -270,6 +308,7 @@ public static class InputProbe
         try
         {
             s_tmpInputFieldIl2cppType = s_il2cppTypeFrom.Invoke(null, new object?[] { tmpInputFieldType });
+            s_tmpInputFieldArgs = new object?[] { s_tmpInputFieldIl2cppType };
         }
         catch (Exception ex)
         {
@@ -296,6 +335,38 @@ public static class InputProbe
         var coercedTarget = Il2CppTargetCoercion.TryCoerceForDeclaringType(method.DeclaringType!, target).Target;
         if (coercedTarget is null) return null;
         return method.Invoke(coercedTarget, args);
+    }
+
+    private static object? GetCurrentEventSystem()
+    {
+        if (s_cachedEventSystem is not null)
+            return s_cachedEventSystem;
+
+        s_cachedEventSystem = s_eventSystemGetCurrent!.Invoke(null, null);
+        return s_cachedEventSystem;
+    }
+
+    private static IntPtr TryGetObjectPointer(object instance)
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+
+        try
+        {
+            var type = instance.GetType();
+            var property = type.GetProperty("Pointer", flags);
+            if (property?.PropertyType == typeof(IntPtr))
+                return (IntPtr)(property.GetValue(instance) ?? IntPtr.Zero);
+
+            var field = type.GetField("Pointer", flags);
+            if (field?.FieldType == typeof(IntPtr))
+                return (IntPtr)(field.GetValue(instance) ?? IntPtr.Zero);
+        }
+        catch
+        {
+            return IntPtr.Zero;
+        }
+
+        return IntPtr.Zero;
     }
 
     /// <summary>True if any modifier (Shift/Ctrl/Alt/Win/AltGr, either side) is currently held.</summary>

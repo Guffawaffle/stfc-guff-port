@@ -31,12 +31,14 @@ public static class InteractionDetection
 
     private static readonly object s_gate = new();
     private static readonly Dictionary<InteractionObjectKind, List<Entry>> s_entries = new();
+    private static readonly Dictionary<InteractionObjectKind, int> s_activeCounts = new();
 
     public static void Reset()
     {
         lock (s_gate)
         {
             s_entries.Clear();
+            s_activeCounts.Clear();
         }
     }
 
@@ -63,12 +65,16 @@ public static class InteractionDetection
         var pointer = TryGetPointer(instance);
         lock (s_gate)
         {
-            foreach (var bucket in s_entries.Values)
+            foreach (var (kind, bucket) in s_entries)
             {
                 for (int index = bucket.Count - 1; index >= 0; index--)
                 {
                     if (Matches(bucket[index], instance, pointer))
+                    {
+                        if (bucket[index].Active)
+                            AdjustActiveCount(kind, -1);
                         bucket.RemoveAt(index);
+                    }
                 }
             }
         }
@@ -112,6 +118,9 @@ public static class InteractionDetection
     {
         lock (s_gate)
         {
+            if (!HasAnyActiveObjectViewerUnsafe())
+                return new List<object>();
+
             var snapshot = new List<object>();
             var seenPointers = new HashSet<IntPtr>();
             foreach (var kind in ObjectViewerKinds())
@@ -264,11 +273,40 @@ public static class InteractionDetection
                     continue;
 
                 previousActive = previousActive || bucket[index].Active;
+                if (bucket[index].Active)
+                    AdjustActiveCount(kind, -1);
                 bucket.RemoveAt(index);
             }
 
-            bucket.Add(new Entry(instance, pointer, active ?? previousActive));
+            var nextActive = active ?? previousActive;
+            bucket.Add(new Entry(instance, pointer, nextActive));
+            if (nextActive)
+                AdjustActiveCount(kind, 1);
         }
+    }
+
+    private static bool HasAnyActiveObjectViewerUnsafe()
+    {
+        foreach (var kind in ObjectViewerKinds())
+        {
+            if (s_activeCounts.TryGetValue(kind, out var count) && count > 0)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static void AdjustActiveCount(InteractionObjectKind kind, int delta)
+    {
+        s_activeCounts.TryGetValue(kind, out var current);
+        var next = current + delta;
+        if (next <= 0)
+        {
+            s_activeCounts.Remove(kind);
+            return;
+        }
+
+        s_activeCounts[kind] = next;
     }
 
     private static bool Matches(Entry entry, object instance, IntPtr pointer)
