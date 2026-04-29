@@ -2451,7 +2451,7 @@ public static class ViewerManagement
         if (detectedSetCourseWidget is not null)
         {
             FrameInstrumentation.Bump("InteractionDetection(SetCourseWidget):hit");
-            if (TryGetCurrentSetCourseButtonFromWidget(detectedSetCourseWidget, log, out button))
+            if (TryGetCurrentSetCourseButtonFromWidget(detectedSetCourseWidget, log, out button, assumeCurrent: true))
             {
                 navigationController = InteractionDetection.Latest(InteractionObjectKind.NavigationController, activeOnly: true);
                 return true;
@@ -2477,14 +2477,14 @@ public static class ViewerManagement
         return TryGetCurrentSetCourseButtonFromWidget(setCourseWidget, log, out button);
     }
 
-    private static bool TryGetCurrentSetCourseButtonFromWidget(object setCourseWidget, ILogger log, out object? button)
+    private static bool TryGetCurrentSetCourseButtonFromWidget(object setCourseWidget, ILogger log, out object? button, bool assumeCurrent = false)
     {
         button = null;
 
         if (s_setCourseWidgetGetSetCourseButton is null || s_semaphoreButtonGetButton is null)
             return false;
 
-        if (!IsCurrentSetCourseWidget(setCourseWidget, log))
+        if (!assumeCurrent && !IsCurrentSetCourseWidget(setCourseWidget, log))
             return false;
 
         object? setCourseButton;
