@@ -9,6 +9,12 @@
 > Read this first. Then read the audit, then the parity matrix, then the
 > architecture decision.
 
+> **Current direction:** this handoff predates the hybrid pivot. The managed
+> repo is no longer expected to replace the native Community Patch as the
+> default hot-path runtime. Read
+> [Hybrid Runtime Strategy](../architecture/hybrid-runtime-strategy.md) before
+> following any implementation order below.
+
 ## What I audited
 
 The full source tree of the C++ Community Patch lineage
@@ -67,16 +73,15 @@ tools/analysis/.gitkeep
 tools/build/.gitkeep
 ```
 
-## Architecture chosen (one paragraph)
+## Architecture chosen at scaffold time
 
-Windows-only BepInEx 6 IL2CPP plugin in C# / .NET 6. Game-side patching via
-HarmonyX over Il2CppInterop-generated wrappers. RuntimeDetour as a fallback
-for cases that do not fit Harmony's signature requirements. MinHook reserved
-strictly for genuinely native (non-IL2CPP) hooks; the audit suggests no
-audited feature actually needs it. Config is byte-compatible with the
-existing `community_patch_settings.toml` (parsed via Tomlyn). On-disk
-artefacts (`community_patch.log`, `*_parsed.toml`, `*.vars`) keep their
-existing filenames so user tooling and habits continue to work.
+Windows-only BepInEx 6 IL2CPP plugin in C# / .NET 6. The original plan used
+game-side patching via HarmonyX over Il2CppInterop-generated wrappers. That
+remains valid for opt-in managed experiments, but the current default is
+passive companion mode when native `version.dll` is present. Config remains
+byte-compatible with `community_patch_settings.toml`; in hybrid mode the native
+runtime owns `community_patch.log` and `community_patch_runtime.vars` while the
+managed companion reports boot state through `BepInEx/LogOutput.log`.
 See [`rewrite-architecture-decision.md`](../architecture/rewrite-architecture-decision.md).
 
 ## Feature categories discovered (counts, not vague labels)

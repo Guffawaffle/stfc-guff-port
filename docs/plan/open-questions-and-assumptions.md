@@ -34,11 +34,14 @@ so we do not lose them.
 - **Status:** Builds. Round-trip against the live `community_patch_settings.toml`
   not yet verified at runtime — see RV101/RV102.
 
-### Q3 — Do we need protobuf in the rewrite?
+### Q3 — Do we need protobuf in the managed companion?
 
-- **Why it matters:** It is a major dependency in the current mod.
-- **Best hypothesis:** No — the sync endpoint can accept JSON; only adopt
-  protobuf if a target endpoint *requires* the existing schema.
+- **Why it matters:** It is a major dependency in the native mod, but the
+  managed companion should avoid inheriting it unless a sidecar/control-plane
+  feature needs it.
+- **Best hypothesis:** No for managed companion work — the current native
+  runtime can keep owning battle-log/protobuf-heavy surfaces until a managed
+  producer is proven byte-compatible.
 - **How to validate:** Inspect a request against `spocks.club` ingress and
   confirm content-type and shape.
 
@@ -99,12 +102,15 @@ right hook points?
 - **Best hypothesis:** Yes, given the old mod hooks them today.
 - **How to validate:** Look up the symbol in `dump.cs`.
 
-### Q23 — Does any feature need a true *native* detour rather than HarmonyX?
+### Q23 — Which surfaces should be native-owned rather than HarmonyX-owned?
 
-- **Why it matters:** Decides whether MinHook ships at all.
-- **Best hypothesis:** No, based on the audit.
-- **How to validate:** As we port each category, flag any case where Harmony
-  cannot reach the target.
+- **Why it matters:** The question is no longer whether managed code *can*
+  patch a target. The question is whether it should own that target while the
+  native `version.dll` runtime is active.
+- **Best hypothesis:** Latency-sensitive per-frame/input surfaces remain
+  native-owned by default. Managed Harmony hooks stay opt-in experiments.
+- **How to validate:** Before enabling a managed hook, check native ownership,
+  perf budget, UI stability, and duplicate-hook crash risk.
 
 ## Distribution and install
 
@@ -116,13 +122,18 @@ installing it?
   pinned, plus separate "advanced" install instructions.
 - **How to validate:** Try fresh install on a clean game folder.
 
-### Q31 — Will users tolerate moving from `version.dll` install to a BepInEx
-plugin folder?
+### Q31 — How should users understand native `version.dll` plus BepInEx plugin
+coexistence?
 
-- **Why it matters:** UX shift.
-- **Best hypothesis:** Acceptable as long as install is one zip + one folder
-  copy.
-- **How to validate:** First-tester feedback.
+- **Why it matters:** The default install is now two runtimes with different
+  jobs, not a replacement of one by the other.
+- **Best hypothesis:** Explain it as native Community Patch for in-game hot
+  paths, managed scmod for companion/control-plane work, and sidecar for
+  external UI. The managed plugin should visibly report passive mode when
+  `version.dll` is present.
+- **How to validate:** First-tester feedback plus `axf run scmod postflight
+  --json` showing BepInEx boot and `axf run stfc-mod log-boot --json` showing
+  native hooks.
 
 ### Q32 — Can we keep `community_patch.log`,
 `community_patch_settings.toml`, `community_patch_settings_parsed.toml`, and

@@ -1,5 +1,11 @@
 # Rebrand Note (April 2026)
 
+> **Current runtime note:** names changed again in practice as the architecture
+> pivoted. `scmod` now refers to the managed BepInEx companion/control-plane
+> repo, not a full replacement for the native Community Patch. The active native
+> runtime is `/srv/stfc-mod`, deployed as `version.dll`. The sidecar remains an
+> external UI/service process and does not inject into STFC.
+
 This repository was renamed during its planning/scaffold phase. Historical
 planning documents under [`docs/`](.) were authored under the old working
 name and reference the old identifiers. They are preserved as written for

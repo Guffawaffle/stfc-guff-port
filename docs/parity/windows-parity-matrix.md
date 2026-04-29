@@ -1,16 +1,27 @@
 # Windows Parity Matrix
 
+> **Current status:** Coverage/backlog matrix, not a replacement checklist.
+> The matrix still helps track what the native Community Patch can do and what
+> managed scmod has explored, but P0 no longer means "must be managed before
+> daily use." Native `version.dll` owns hot paths by default; managed entries
+> should be read as companion work or opt-in experiments unless explicitly
+> reassigned. See
+> [Hybrid Runtime Strategy](../architecture/hybrid-runtime-strategy.md).
+
 Maps every audited feature in
 [`docs/audit/current-mod-functionality-inventory.md`](../audit/current-mod-functionality-inventory.md)
 to its target landing zone in this rewrite.
 
 > **IDs** correspond to the audit doc (`B1`, `H1`, `Z1`, etc.).
-> **Priority**: P0 = required to call the rewrite "Windows parity complete";
-> P1 = expected before a public 1.0; P2 = nice to have or experimental.
+> **Priority**: Historical priority from the full-port plan. In hybrid mode,
+> P0 means "important native capability / high-value managed coverage," not
+> "must move into managed scmod before daily use." P1 = useful companion or
+> release hardening work; P2 = nice to have or experimental.
 > **Parity type**: `Exact` (same TOML key + same observable behaviour),
 > `Behavioural` (same outcome, different impl), `Redesign` (same user goal,
 > different shape).
-> **Status**: `not started` for everything in this initial pass.
+> **Status**: early rows retain historical values from the original full-port
+> plan. Prefer current validation docs and git history for live runtime status.
 
 ---
 

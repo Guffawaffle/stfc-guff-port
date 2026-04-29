@@ -1,41 +1,112 @@
 # Build and Run
 
-> Phase A: this project does **not** build a working plugin yet. The csproj
-> is intentionally bare so we do not pull pre-release packages that may drift
-> before Phase B begins.
+This repo builds the managed BepInEx companion. In the current hybrid runtime,
+the native Community Patch in `/srv/stfc-mod` is still the active in-game
+runtime and deploys as `version.dll` beside `prime.exe`.
 
-## Future expected workflow (Phase B onwards)
+## Current Workflow
 
-```pwsh
-# Restore + build (after Phase B adds package references)
-dotnet build src/SmarterGPT.CommunityMod.csproj -c Release
+Build the managed companion:
 
-# Output
-# artifacts/SmarterGPT.CommunityMod.dll
+```sh
+cd /srv/stfc-guff-port
+axf run scmod build --json
 ```
 
-## Install (Phase B onwards)
+Deploy the managed companion and relaunch the game:
 
-1. Install BepInEx 6 IL2CPP into the STFC game folder (pinned version
-   documented in this file once Phase B chooses one).
-2. Copy `SmarterGPT.CommunityMod.dll` into `BepInEx/plugins/SmarterGPT.CommunityMod/`.
-3. Launch the game; the plugin should appear in BepInEx's console log and
-   `community_patch.log` should appear in the game folder.
+```sh
+cd /srv/stfc-guff-port
+axf run scmod cycle --json
+```
+
+Deploy the native Community Patch hot-path runtime:
+
+```sh
+cd /srv/stfc-mod
+axf run stfc-mod cycle --json
+```
+
+Use the native provider for native hook/log health, and the managed provider
+for BepInEx companion health.
+
+## Hybrid Install Rule
+
+If `version.dll` exists beside `prime.exe`, the managed plugin must stay passive
+by default:
+
+```toml
+[control]
+managed_patch_hooks = false
+managed_input_router = false
+```
+
+With that setup:
+
+- Native C++ owns `community_patch.log`, `community_patch_runtime.vars`,
+   hotkeys, frame hooks, and current battle-log JSONL emission.
+- Managed scmod loads through BepInEx and writes its boot status to
+   `BepInEx/LogOutput.log`.
+- `axf run scmod cycle --json` treats the BepInEx boot log as the managed
+   success signal when native `version.dll` is present.
+
+Only set `managed_patch_hooks = true` for an isolated managed-hook experiment.
+Do not leave it enabled with native `version.dll` unless you are explicitly
+testing duplicate hook behavior.
+
+## Crash Recovery
+
+If the game crashes on load and Windows reports `prime.exe` faulting inside
+`coreclr.dll`, check `BepInEx/ErrorLog.log`.
+
+A known bad hybrid state is native `version.dll` plus managed Harmony hooks on
+the same IL2CPP target. The observed crash signature was:
+
+```text
+System.AccessViolationException
+BuffService.IsBuffConditionMet
+```
+
+Recovery options:
+
+- Keep native runtime: leave `version.dll` installed and keep
+   `[control] managed_patch_hooks = false`.
+- Managed-hook experiment: remove or rename `version.dll`, then enable only the
+   managed feature under test.
+
+## Validation Commands
+
+```sh
+cd /srv/stfc-mod
+axf run stfc-mod game-running --json
+axf run stfc-mod log-boot --json
+
+cd /srv/stfc-guff-port
+axf run scmod postflight --json
+axf run scmod log-boot --summary --json
+```
+
+Expected hybrid managed boot lines in `BepInEx/LogOutput.log`:
+
+```text
+Native: version.dll detected
+Native Community Patch version.dll detected; managed patch hooks disabled.
+Managed companion loaded without installing Harmony patches.
+```
 
 ## Config
 
-The plugin reads `community_patch_settings.toml` from the game folder. The
-schema is intentionally byte-compatible with the existing C++ mod's TOML so
-that user configs (and `modconfig.pages.dev` exports) Just Work.
+The stack continues to use `community_patch_settings.toml` from the game
+folder. The schema is intentionally compatible with the native Community Patch
+so user configs and `modconfig.pages.dev` exports continue to work.
 
-See [`docs/parity/windows-parity-matrix.md`](parity/windows-parity-matrix.md)
-for the per-key parity status.
+## Runtime Artifacts
 
-## Diagnostics artefacts (matches old mod)
-
-| File (game folder) | Purpose |
-|---|---|
-| `community_patch.log` | Runtime log |
-| `community_patch_settings.toml` | User input |
-| `community_patch_settings_parsed.toml` | Echo of resolved config |
-| `community_patch_runtime.vars` | Flat key=value resolved config |
+| File | Owner in hybrid mode | Purpose |
+|---|---|---|
+| `community_patch.log` | Native Community Patch | Native boot, hook install, runtime events |
+| `community_patch_settings.toml` | Shared input | User configuration |
+| `community_patch_runtime.vars` | Native Community Patch | Resolved configuration used by native runtime |
+| `community_patch_battle_feed.jsonl` | Native Community Patch | Current sidecar battle feed |
+| `BepInEx/LogOutput.log` | BepInEx/managed scmod | Managed companion boot and diagnostics |
+| `BepInEx/ErrorLog.log` | BepInEx/managed scmod | Managed runtime crash details |

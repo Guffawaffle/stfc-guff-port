@@ -1,5 +1,12 @@
 # Rough Roadmap
 
+> **Current status:** Historical full-port roadmap. Use this as a coverage and
+> backlog reference, not as a directive to replace native hot-path ownership.
+> Current runtime ownership is documented in
+> [Hybrid Runtime Strategy](../architecture/hybrid-runtime-strategy.md): native
+> `version.dll` owns latency-sensitive hooks; managed scmod is a companion by
+> default.
+
 A practical checkpoint roadmap, paired with the parity matrix IDs. Each phase
 ends with an exit criterion; do not move on without meeting it.
 
@@ -96,7 +103,12 @@ ends with an exit criterion; do not move on without meeting it.
 
 ---
 
-## Phase D — Feature porting by category
+## Phase D — Managed experiments by category
+
+The original text below says "feature porting" because it was written for a
+full managed rebuild. In the current architecture, each row should first answer
+an ownership question: native default, managed companion feature, or managed
+opt-in experiment.
 
 Drive each category to "P0 done + P1 implemented + smoke verified", in this
 order:

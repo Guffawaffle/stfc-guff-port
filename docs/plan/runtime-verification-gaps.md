@@ -65,6 +65,7 @@ prerequisite.
 | RV80 | Is there any feature in the audit that genuinely needs MinHook (i.e. native, not IL2CPP)? | OPEN — audit suggests no |
 | RV81 | Whether `ToastObserver::EnqueueToast` is reachable through Il2CppInterop or requires native detour | OPEN |
 | RV82 | Whether GC liveness object-tracker fix (G1) is still necessary under HarmonyX | OPEN |
+| RV83 | Hybrid native/managed hook coexistence guard | VERIFIED 2026-04-29 — native `version.dll` plus managed Harmony hooks can crash `prime.exe` in `coreclr.dll`; `BepInEx/ErrorLog.log` showed `AccessViolationException` near `BuffService.IsBuffConditionMet`. Guard is: detect `version.dll`, default `[control].managed_patch_hooks = false`, skip managed Harmony patch installation, and confirm managed companion boot through `BepInEx/LogOutput.log`. |
 
 ## Assumptions to validate later
 
@@ -77,3 +78,4 @@ prerequisite.
 | RV104 | `community_patch_runtime.vars` flat key=value format is what tooling consumes | VERIFIED 2026-04-21 — 7192-byte vars file regenerated with section/indent layout matching live reference |
 | RV105 | Spocks.club sync endpoint still accepts the same JSON/protobuf shape | OPEN |
 | RV106 | "Process name `prime*`" guard is replaced cleanly by BepInEx's target filter | OPEN |
+| RV107 | Hybrid `scmod` AXF cycle uses the correct managed boot source | VERIFIED 2026-04-29 — when native `version.dll` owns `community_patch.log`, `axf run scmod cycle --json` reads managed companion boot from `BepInEx/LogOutput.log` and succeeds with `nativeProxyDetected=true`. |

@@ -1,9 +1,10 @@
-# Migration from the C++ Fork — Gap Audit
+# Native Coexistence and Managed Companion Gap Audit
 
-> **Scope.** This doc captures what needs to be true for **SmarterGPT
-> Community Mod** (`scmod`, this repo) to *replace* `Guffawaffle/scmod-legacy`
-> (the archived C++ fork of `netniV/stfc-mod`) as the canonical mod for
-> daily-driver use.
+> **Current scope.** This doc began as a migration plan for replacing the C++
+> fork. Live validation changed that direction. The active target is now hybrid:
+> the native Community Patch in `/srv/stfc-mod` remains the daily-driver
+> `version.dll` runtime, while **SmarterGPT Community Mod** (`scmod`, this repo)
+> grows as a managed companion/control plane.
 > It is additive to the existing planning artefacts:
 >
 > - [docs/audit/current-mod-functionality-inventory.md](../audit/current-mod-functionality-inventory.md) — what the C++ mod does
@@ -13,12 +14,29 @@
 > - [docs/plan/handoff-summary.md](handoff-summary.md) — top-level orientation
 >
 > Those docs are the source of truth for *what* and *how*. This doc is the
-> source of truth for *in what order, and what protects current users from
-> regressing.*
+> source of truth for *which runtime owns which surface, and what protects
+> current users from regressing.*
 
 ---
 
-## Status snapshot (as of this audit)
+## Status snapshot
+
+Current verified posture:
+
+- Native `/srv/stfc-mod` deploys as `version.dll` beside `prime.exe` and owns
+  latency-sensitive hooks, hotkeys, and current battle-log JSONL emission.
+- Managed `/srv/stfc-guff-port` deploys under
+  `BepInEx/plugins/SmarterGPT.CommunityMod` and loads alongside native
+  `version.dll` as a passive companion.
+- When native `version.dll` is present, managed scmod leaves
+  `community_patch.log` and `community_patch_runtime.vars` ownership to the
+  native runtime and skips Harmony patch installation unless
+  `[control] managed_patch_hooks = true`.
+- This guard is not theoretical: enabling native hooks and managed Harmony hooks
+  together caused a `coreclr.dll` crash with `AccessViolationException` near
+  `BuffService.IsBuffConditionMet`.
+
+Historical scaffold snapshot from the original migration audit:
 
 Per `docs/plan/latest-survey.txt`:
 
@@ -36,16 +54,19 @@ Per `docs/plan/latest-survey.txt`:
   `scmod_control_audit.jsonl`. The public repo only ships the hook point;
   an ignored partial supplies the actual executor.
 
-What's **fully missing** vs the C++ fork (high-level — see parity matrix
-for the full ~116-row list):
+What remains **managed-companion backlog** vs the native C++ mod (high-level —
+see parity matrix for the full ~116-row list):
 
-- All hotkey behaviour (H1..H27).
-- All zoom/pan behaviour (Z1..Z6, P1..P2).
-- All UI scale + window behaviour (U1..U9).
+- Managed hotkey behaviour (H1..H27) if intentionally re-enabled for opt-in
+  experiments; native hotkeys are the default runtime.
+- Managed zoom/pan behaviour (Z1..Z6, P1..P2) if intentionally re-enabled;
+  native camera hooks are the default runtime.
+- Managed UI scale + window behaviour (U1..U9) where the managed surface adds
+  value without duplicating native hot-path hooks.
 - All banner/chat behaviour (HD4, C8..C9, CH1..CH5).
 - All notification-service behaviour (N1..N9).
-- All sync behaviour, including the **battle-log JSONL writer** that the
-  sidecar consumes (S1..S8 + the unenumerated `sync_sidecar_jsonl` writer).
+- Managed sync behaviour, including a possible future battle-log JSONL writer.
+  The current sidecar lifeline remains native.
 - Object-tracker / GC fix (G1) — IL2CPP method resolution currently 0/12,
   game types likely renamed; needs a re-survey before any port.
 
@@ -77,11 +98,10 @@ written, the user's *broader workflow* — not just the mod — goes dark.
   one shape the sidecar actually depends on — is not yet broken out as
   its own row; it should be.
 
-**Recommendation:** treat the JSONL emitter as a first-class M2 deliverable
-with an explicit byte-compatibility test. The schema lives implicitly in
-`append_jsonl_sidecar_event` and the sidecar parser; write a fixture that
-captures a few real lines and asserts the C# port emits identical lines
-for the same input.
+**Recommendation:** keep the native JSONL emitter as the default sidecar
+lifeline. A managed emitter can still be a first-class companion deliverable,
+but it should ship only after byte-compatibility tests prove it can replace the
+native file without breaking the sidecar.
 
 ### Lifeline 2 — Settings preview UI
 
@@ -206,51 +226,50 @@ ordering by *user-visible regression risk*, which is different.
 - Identify lifelines, right-click lag plan, control-channel seam. ✅
 - **No code commits yet. User reviews first.**
 
-### M1 — Daily-driver usability
+### M1 — Stable hybrid baseline
 
-- Diagnose + fix right-click lag (RV45 above).
-- Make the port pleasant enough for the maintainer to *use it as the
-  daily mod*. This is the unlock for everything else: dogfooding gates
-  velocity.
-- Likely concrete work: turn off `InputProbe` by default; cache IL2CPP
-  wrappers in `HotkeyDispatcher`; remove any per-event log calls; build
-  a flat dispatch table mirroring the C++ fork's structure.
+- Native `version.dll` remains installed and owns hotkeys/action routing.
+- Managed scmod loads through BepInEx and confirms passive companion mode in
+  `BepInEx/LogOutput.log`.
+- `axf run scmod cycle --json` and `axf run stfc-mod cycle --json` both report
+  the correct runtime owner instead of fighting over `community_patch.log`.
+- Any managed hot-path work remains behind explicit flags and gets a validation
+  recipe before it is tested live.
 
-### M2 — Sidecar lifeline (battle-log JSONL writer)
+### M2 — Sidecar lifeline (battle-log JSONL)
 
-- Port `sync_battle_logs.cc::append_jsonl_sidecar_event` and the minimum
-  decoder surface needed to feed it. Byte-compatible output is the
-  acceptance criterion — sidecar must consume the new file with zero
-  changes.
-- This is the *latest* point at which we can switch the maintainer's
-  game folder from "C++ fork installed" to "C# port installed" without
-  the sidecar going dark.
-- Until M2 ships, both mods can coexist: C# port for everything except
-  battle-log emission, C++ fork *only* with everything except sync
-  disabled. That's awkward and probably not worth it — better to land
-  M1 + M2 close together.
+- Keep `community_patch_battle_feed.jsonl` native-owned until a managed writer
+  is proven byte-compatible.
+- The sidecar should consume the feed without caring whether native or managed
+  produced it, but the producer switch must be deliberate and test-backed.
+- The current decoder branch in `/srv/stfc-mod` is therefore operationally
+  important, not legacy dead code.
 
-### M3 — Control channel (sidecar → mod bridge)
+### M3 — Control plane (sidecar → managed companion)
 
 - Implement `Features/ControlChannel/` against the existing
   `DevCommandFeature` seam.
 - Wire sidecar Phase 1: `POST /api/control/queue`, `GET /api/control/audit`,
   Live Toggles buttons flip from "queued" to "applied".
-- Off by default, opt-in via TOML.
+- Off by default, opt-in via TOML, and limited to allowlisted settings,
+  diagnostics, and explicit user actions. It is not a gameplay automation
+  channel.
 
-### M4+ — Feature parity grind (parallelizable)
+### M4+ — Managed experiments (parallelizable)
 
-- Walk parity matrix P0 rows by category.
-- Each category exits per `rough-roadmap.md` Phase D criteria.
-- Hot-path features (Z6, U4, RV40/41) need a perf budget gate before
-  merge to avoid re-introducing the M1 problem.
+- Walk the parity matrix as a coverage/backlog matrix, not as a mandate to move
+  ownership away from native.
+- Hot-path features need a perf budget, UI stability check, and a duplicate-hook
+  check before any live test.
+- If a managed feature duplicates native behavior, it stays opt-in unless there
+  is a clear reason to change ownership.
 
-### M∞ — C++ fork sunset
+### M∞ — Ownership review
 
-- Once M2 + M4 cover everything the maintainer actually uses, freeze
-  `Guffawaffle/scmod-legacy` to upstream-merge-only or archive entirely.
-- `netniV/stfc-mod` upstream activity becomes a *reference* input to the
-  port, not a fork target.
+- Periodically review which surfaces native, managed, and sidecar should own.
+- Sunset only obsolete forks or experiments. Do not sunset the active native
+  hot-path runtime unless a future implementation proves equal or better under
+  real hitch, crash, and usability testing.
 
 ---
 
