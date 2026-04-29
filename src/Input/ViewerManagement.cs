@@ -103,6 +103,10 @@ public static class ViewerManagement
     private static object? s_cachedStarNodeViewer;
     private static object? s_cachedNavigationController;
     private static object? s_cachedArmadaViewer;
+    private static object? s_cachedSetCourseWidget;
+    private static IntPtr s_cachedSetCourseWidgetPointer;
+    private static object? s_cachedSetCourseButtonListener;
+    private static object? s_cachedSetCourseButton;
     private static readonly Dictionary<IntPtr, PreScanCachedState> s_preScanStateByPointer = new();
     private static readonly List<PreScanCachedState> s_preScanStateByReference = new();
 
@@ -208,8 +212,57 @@ public static class ViewerManagement
         s_cachedStarNodeViewer = null;
         s_cachedNavigationController = null;
         s_cachedArmadaViewer = null;
+        s_cachedSetCourseWidget = null;
+        s_cachedSetCourseWidgetPointer = IntPtr.Zero;
+        s_cachedSetCourseButtonListener = null;
+        s_cachedSetCourseButton = null;
         s_preScanStateByPointer.Clear();
         s_preScanStateByReference.Clear();
+    }
+
+    public static void WarmSetCourseActionState(object? instance)
+    {
+        if (instance is null || !MatchesTypeName(instance, "SetCourseWidget") || !s_resolveAttempted)
+            return;
+
+        if (s_setCourseWidgetGetSetCourseButton is null || s_semaphoreButtonGetButton is null)
+            return;
+
+        using var _t = FrameInstrumentation.Time("WarmSetCourseActionState");
+
+        var setCourseButtonListener = s_cachedSetCourseButtonListener;
+        var button = s_cachedSetCourseButton;
+        if (!TryGetCachedSetCourseActionState(instance, out setCourseButtonListener, out button))
+        {
+            if (!TryInvokeInstanceSilently(s_setCourseWidgetGetSetCourseButton, instance, null, out setCourseButtonListener)
+                || setCourseButtonListener is null)
+            {
+                return;
+            }
+
+            button = null;
+        }
+
+        if (button is null
+            && !TryInvokeInstanceSilently(s_semaphoreButtonGetButton, setCourseButtonListener!, null, out button))
+        {
+            return;
+        }
+
+        CacheSetCourseActionState(instance, setCourseButtonListener, button);
+    }
+
+    public static void ForgetSetCourseActionState(object? instance)
+    {
+        if (instance is null)
+            return;
+
+        if (MatchesCachedSetCourseWidget(instance)
+            || (s_cachedSetCourseButtonListener is not null && ReferenceEquals(s_cachedSetCourseButtonListener, instance))
+            || (s_cachedSetCourseButton is not null && ReferenceEquals(s_cachedSetCourseButton, instance)))
+        {
+            ClearSetCourseActionState();
+        }
     }
 
     public static void WarmPreScanActionState(object? instance)
@@ -2434,12 +2487,17 @@ public static class ViewerManagement
         if (!IsCurrentSetCourseWidget(setCourseWidget, log))
             return false;
 
-        var setCourseButton = InvokeInstance(
-            s_setCourseWidgetGetSetCourseButton,
-            setCourseWidget,
-            null,
-            log,
-            "SetCourseWidget.SetCourseButton");
+        object? setCourseButton;
+        if (!TryGetCachedSetCourseActionState(setCourseWidget, out setCourseButton, out button))
+        {
+            setCourseButton = InvokeInstance(
+                s_setCourseWidgetGetSetCourseButton,
+                setCourseWidget,
+                null,
+                log,
+                "SetCourseWidget.SetCourseButton");
+        }
+
         if (setCourseButton is null)
             return false;
 
@@ -2455,17 +2513,60 @@ public static class ViewerManagement
                 return false;
         }
 
-        button = InvokeInstance(
-            s_semaphoreButtonGetButton,
-            setCourseButton,
-            null,
-            log,
-            "SemaphoreButtonListener.Button");
+        if (button is null)
+        {
+            button = InvokeInstance(
+                s_semaphoreButtonGetButton,
+                setCourseButton,
+                null,
+                log,
+                "SemaphoreButtonListener.Button");
+        }
+
         if (button is null)
             return false;
 
+        CacheSetCourseActionState(setCourseWidget, setCourseButton, button);
         InteractionDetection.MarkSetCourseWidgetActive(setCourseWidget);
         return true;
+    }
+
+    private static bool TryGetCachedSetCourseActionState(object setCourseWidget, out object? setCourseButtonListener, out object? button)
+    {
+        setCourseButtonListener = null;
+        button = null;
+
+        if (!MatchesCachedSetCourseWidget(setCourseWidget))
+            return false;
+
+        setCourseButtonListener = s_cachedSetCourseButtonListener;
+        button = s_cachedSetCourseButton;
+        return setCourseButtonListener is not null;
+    }
+
+    private static bool MatchesCachedSetCourseWidget(object setCourseWidget)
+    {
+        if (s_cachedSetCourseWidget is not null && ReferenceEquals(s_cachedSetCourseWidget, setCourseWidget))
+            return true;
+
+        var pointer = TryGetObjectPointer(setCourseWidget);
+        return pointer != IntPtr.Zero && pointer == s_cachedSetCourseWidgetPointer;
+    }
+
+    private static void CacheSetCourseActionState(object setCourseWidget, object? setCourseButtonListener, object? button)
+    {
+        s_cachedSetCourseWidget = setCourseWidget;
+        s_cachedSetCourseWidgetPointer = TryGetObjectPointer(setCourseWidget);
+        s_cachedSetCourseButtonListener = setCourseButtonListener;
+        s_cachedSetCourseButton = button;
+    }
+
+    private static void ClearSetCourseActionState()
+    {
+        s_cachedSetCourseWidget = null;
+        s_cachedSetCourseWidgetPointer = IntPtr.Zero;
+        s_cachedSetCourseButtonListener = null;
+        s_cachedSetCourseButton = null;
     }
 
     private static bool IsCurrentNavigationController(object navigationController, ILogger log)

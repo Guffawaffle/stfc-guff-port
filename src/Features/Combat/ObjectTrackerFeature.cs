@@ -385,6 +385,7 @@ public sealed class ObjectTrackerFeature : FeatureBase
         TrackedObjects.Unregister(__instance);
         InteractionDetection.Unregister(__instance);
         ViewerManagement.ForgetPreScanActionState(__instance);
+        ViewerManagement.ForgetSetCourseActionState(__instance);
     }
 
     private static void NavigationActivePostfix(object __instance)
@@ -401,16 +402,19 @@ public sealed class ObjectTrackerFeature : FeatureBase
     {
         InteractionDetection.MarkNavigationControllerActive(__instance);
         InteractionDetection.MarkInactive(InteractionObjectKind.SetCourseWidget, InteractionDetection.Latest(InteractionObjectKind.SetCourseWidget, activeOnly: true));
+        ViewerManagement.ForgetSetCourseActionState(InteractionDetection.Latest(InteractionObjectKind.SetCourseWidget, activeOnly: true));
     }
 
     private static void SetCourseActivePostfix(object __instance)
     {
         InteractionDetection.MarkSetCourseWidgetActive(__instance);
+        ViewerManagement.WarmSetCourseActionState(__instance);
     }
 
     private static void SetCourseInactivePrefix(object __instance)
     {
         InteractionDetection.MarkSetCourseWidgetInactive(__instance);
+        ViewerManagement.ForgetSetCourseActionState(__instance);
     }
 
     private static void ObjectViewerActivePostfix(object __instance)
