@@ -853,11 +853,8 @@ public static class ViewerManagement
 
         if (s_preScanHideAllViewers is not null)
         {
-            foreach (var preScanWidget in EnumeratePreScanWidgets(log))
+            foreach (var preScanWidget in EnumerateVisiblePreScanWidgets(log))
             {
-                if (!TryGetVisiblePreScanController(preScanWidget, log, out _))
-                    continue;
-
                 if (TryInvokeInstance(
                     s_preScanHideAllViewers,
                     preScanWidget,
@@ -869,6 +866,9 @@ public static class ViewerManagement
                     didHide = true;
                 }
             }
+
+            if (didHide)
+                return true;
         }
 
         if (s_objectViewerBaseWidgetType is null || s_objectViewerBaseWidgetIl2cppType is null || s_objectViewerHideAllViewers is null)
@@ -950,7 +950,7 @@ public static class ViewerManagement
         return TryPressNavigationSetCourseButton(navigationController, button, log);
     }
 
-    private static bool TryPressNavigationSetCourseButton(object? navigationController, object? button, ILogger log)
+    private static bool TryPressNavigationSetCourseButton(object? navigationController, object? button, ILogger log, bool hideViewersAfterPress = true)
     {
         if (button is null)
             return false;
@@ -968,7 +968,8 @@ public static class ViewerManagement
                 "Button.Press",
                 out _))
         {
-            DidHideViewers(log);
+            if (hideViewersAfterPress)
+                DidHideViewers(log);
             return true;
         }
 
@@ -1119,7 +1120,7 @@ public static class ViewerManagement
             return false;
         }
 
-        return TryPressNavigationSetCourseButton(navigationController, button, log);
+        return TryPressNavigationSetCourseButton(navigationController, button, log, hideViewersAfterPress: false);
     }
 
     private static bool HasKnownVisibleNonNavigationViewer(ILogger log)
