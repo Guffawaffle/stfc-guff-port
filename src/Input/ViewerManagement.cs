@@ -1193,13 +1193,7 @@ public static class ViewerManagement
         if (detected.Count > 0)
         {
             FrameInstrumentation.Bump("InteractionDetection(PreScanTargetWidget):hit");
-            for (int index = detected.Count - 1; index >= 0; index--)
-            {
-                if (TryGetVisiblePreScanController(detected[index], log, out _))
-                    return true;
-
-                InteractionDetection.MarkObjectViewerInactive(detected[index]);
-            }
+            return true;
         }
 
         var tracked = TrackedObjects.Snapshot(s_preScanTargetWidgetType);
