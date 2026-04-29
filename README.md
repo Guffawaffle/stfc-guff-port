@@ -4,12 +4,14 @@ A managed (C# / BepInEx 6 / IL2CPP) mod for *Star Trek Fleet Command*.
 Maintained by [Guffawaffle](https://github.com/Guffawaffle) under the
 [SmarterGPT](https://smartergpt.dev) umbrella.
 
-> **Status: Phase B complete; Phase C in progress.**
+> **Status: Hybrid companion runtime.**
 > The plugin loads in BepInEx 6 IL2CPP, round-trips the existing
-> Community Patch TOML schema at byte parity, and writes
-> `community_patch.log` / `community_patch_runtime.vars` to the game folder.
-> Feature parity with the C++ Community Patch lineage is in progress —
-> see [docs/parity/windows-parity-matrix.md](docs/parity/windows-parity-matrix.md).
+> Community Patch TOML schema, and writes `community_patch.log` /
+> `community_patch_runtime.vars` to the game folder. The managed runtime is
+> now treated as the SmarterGPT companion/control-plane surface; latency-critical
+> input routing remains opt-in via `[control] managed_input_router = true`.
+> See [docs/architecture/hybrid-runtime-strategy.md](docs/architecture/hybrid-runtime-strategy.md)
+> and [docs/parity/windows-parity-matrix.md](docs/parity/windows-parity-matrix.md).
 
 ## Lineage and attribution
 
@@ -32,31 +34,34 @@ exists only because of theirs. See [NOTICE.md](NOTICE.md) for the long form.
 
 The C++ fork that preceded this rewrite —
 [`Guffawaffle/scmod-legacy`](https://github.com/Guffawaffle/scmod-legacy)
-(formerly `Guffawaffle/stfc-mod`) — is now a **parity-plus reference** and
-is no longer the recommended runtime. It is retained so we can read it
-while finishing the port.
+(formerly `Guffawaffle/stfc-mod`) — remains the low-latency hot-path
+reference. The BepInEx runtime is still developed in this repository, but its
+default role is companion/control-plane work rather than replacing every native
+input path.
 
 ## Why a rewrite?
 
 See [docs/architecture/rewrite-architecture-decision.md](docs/architecture/rewrite-architecture-decision.md).
 Short version: the C++ lineage is a proxy DLL with a hand-rolled FFI
 layer into IL2CPP. The Unity / IL2CPP modding ecosystem now has
-well-supported tooling (BepInEx IL2CPP, HarmonyX, Il2CppInterop) that
-solves the same problems with lower per-game-update fragility — and a
-managed runtime opens the door to capabilities that were prohibitive in
-C++, such as a control channel for the
-[`scmod-sidecar`](https://github.com/Guffawaffle/scmod-sidecar) UI.
+well-supported tooling (BepInEx IL2CPP, HarmonyX, Il2CppInterop) for
+diagnostics, managed orchestration, and companion features. In practice,
+reflection-heavy managed code is not the right default for ultra-hot input
+routing, so the project now uses a hybrid strategy: keep managed features where
+they are strong, and keep the native/SPUD path as the performance baseline for
+latency-sensitive controls.
 
 ## Where to start reading
 
 1. [docs/plan/handoff-summary.md](docs/plan/handoff-summary.md) — start here.
 2. [docs/audit/current-mod-functionality-inventory.md](docs/audit/current-mod-functionality-inventory.md) — what the existing mod does.
 3. [docs/parity/windows-parity-matrix.md](docs/parity/windows-parity-matrix.md) — feature-by-feature port plan.
-4. [docs/architecture/rewrite-architecture-decision.md](docs/architecture/rewrite-architecture-decision.md) — chosen stack.
-5. [docs/plan/greenfield-project-plan.md](docs/plan/greenfield-project-plan.md) — phased build plan.
-6. [docs/plan/rough-roadmap.md](docs/plan/rough-roadmap.md) — checkpoint roadmap.
-7. [docs/plan/runtime-verification-gaps.md](docs/plan/runtime-verification-gaps.md) — what we cannot prove from source.
-8. [docs/plan/open-questions-and-assumptions.md](docs/plan/open-questions-and-assumptions.md) — unresolved items.
+4. [docs/architecture/hybrid-runtime-strategy.md](docs/architecture/hybrid-runtime-strategy.md) — current runtime boundary.
+5. [docs/architecture/rewrite-architecture-decision.md](docs/architecture/rewrite-architecture-decision.md) — original stack decision.
+6. [docs/plan/greenfield-project-plan.md](docs/plan/greenfield-project-plan.md) — phased build plan.
+7. [docs/plan/rough-roadmap.md](docs/plan/rough-roadmap.md) — checkpoint roadmap.
+8. [docs/plan/runtime-verification-gaps.md](docs/plan/runtime-verification-gaps.md) — what we cannot prove from source.
+9. [docs/plan/open-questions-and-assumptions.md](docs/plan/open-questions-and-assumptions.md) — unresolved items.
 
 ## Repo layout
 

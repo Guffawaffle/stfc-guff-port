@@ -196,7 +196,7 @@ public sealed class Plugin : BasePlugin
         _features.Register(new FreeResizeHooksFeature(_log));
         _features.Register(new ImproveResponsivenessHooksFeature(_log));
         _features.Register(new BuffFixHooksFeature(_log, _config!));
-        _features.Register(new ObjectTrackerFeature(_log));
+        _features.Register(new ObjectTrackerFeature(_log, _config!));
         _features.Register(new TempCrashFixesFeature(_log));
         _features.Register(new FleetArrivalHooksFeature(_log));
         _features.Register(new HotkeyHooksFeature(_log, _config!));

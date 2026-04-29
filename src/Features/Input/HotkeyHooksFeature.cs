@@ -42,6 +42,12 @@ public sealed class HotkeyHooksFeature : FeatureBase
 
     protected override void InstallCore(PatchRegistry patches)
     {
+        if (!_config.Get<bool>("control", "managed_input_router", fallback: false))
+        {
+            Log.Info($"[{Id}] Managed input router disabled; set [control] managed_input_router = true to install experimental hotkey hooks.");
+            return;
+        }
+
         if (!InputProbe.EnsureResolved(Log))
         {
             Log.Warn($"[{Id}] UnityEngine.Input not resolvable; aborting hotkey install.");

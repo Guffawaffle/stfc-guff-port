@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Reflection;
+using SmarterGPT.CommunityMod.Config;
 using SmarterGPT.CommunityMod.Core;
 using SmarterGPT.CommunityMod.Input;
 using SmarterGPT.CommunityMod.Interop;
@@ -26,15 +27,28 @@ public sealed class ObjectTrackerFeature : FeatureBase
         ("Digit.Prime.Navigation.NavigationInteractionUIViewController", "NavigationInteractionUIViewController"),
     };
 
+    private readonly ConfigState _config;
     private MethodInfo? _findObjectsOfTypeAll;
     private MethodInfo? _il2CppTypeFrom;
 
-    public ObjectTrackerFeature(ILogger log) : base(log) { }
+    public ObjectTrackerFeature(ILogger log, ConfigState config) : base(log)
+    {
+        _config = config;
+    }
     public override string Id => "objecttracker";
     public override string DisplayName => "Object tracker (objecttracker)";
 
     protected override void InstallCore(PatchRegistry patches)
     {
+        if (!_config.Get<bool>("control", "managed_input_router", fallback: false))
+        {
+            TrackedObjects.Reset();
+            InteractionDetection.Reset();
+            ViewerManagement.ResetInteractionCaches();
+            Log.Info($"[{Id}] Managed input router disabled; skipping object interaction lifecycle hooks.");
+            return;
+        }
+
         TrackedObjects.Reset();
         InteractionDetection.Reset();
         ViewerManagement.ResetInteractionCaches();

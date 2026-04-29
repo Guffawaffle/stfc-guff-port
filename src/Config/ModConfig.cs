@@ -38,6 +38,7 @@ public sealed class ControlConfig
     public int SelectTimer { get; init; } = 500;
     public bool HotkeysEnabled { get; init; } = true;
     public bool HotkeysExtended { get; init; } = true;
+    public bool ManagedInputRouter { get; init; } = false;
     public bool QueueEnabled { get; init; } = true;
     public bool UseScopelyHotkeys { get; init; } = false;
     public bool AllowKeyFallthrough { get; init; } = true;
