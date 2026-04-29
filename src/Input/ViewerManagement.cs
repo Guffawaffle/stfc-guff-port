@@ -1225,10 +1225,7 @@ public static class ViewerManagement
         if (detected is not null)
         {
             FrameInstrumentation.Bump("InteractionDetection(MiningObjectViewerWidget):hit");
-            if (IsVisibleMiningViewer(detected, log))
-                return true;
-
-            InteractionDetection.MarkObjectViewerInactive(detected);
+            return true;
         }
 
         var tracked = TrackedObjects.Snapshot(s_miningObjectViewerWidgetType);
