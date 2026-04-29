@@ -44,11 +44,15 @@ public static class FrameInstrumentation
 
     private static readonly List<Sample> s_samples = new(32);
     private static long s_frameStartTicks;
+    private static long s_frameToken;
     private static bool s_armed;
     private static long s_thresholdUs;
 
+    public static long CurrentFrameToken => s_frameToken;
+
     public static void BeginFrame(long thresholdUs)
     {
+        s_frameToken++;
         s_thresholdUs = thresholdUs;
         if (thresholdUs <= 0)
         {

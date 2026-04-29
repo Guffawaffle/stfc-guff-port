@@ -79,6 +79,7 @@ public static class ViewerManagement
     private static MethodInfo? s_scanEngageOnEngageButtonClicked;
     private static MethodInfo? s_scanEngageOnArmadaButtonClicked;
     private static MethodInfo? s_scanEngageOnScanButtonClicked;
+    private static FieldInfo? s_scanEngageArmadaButtonField;
     private static MethodInfo? s_navigationGetSetCourseWidget;
     private static MethodInfo? s_navigationGetContainer;
     private static MethodInfo? s_navigationOnSetCourseButtonClick;
@@ -123,6 +124,8 @@ public static class ViewerManagement
         public object? HullSpec { get; set; }
         public bool HullTypeResolved { get; set; }
         public int HullType { get; set; }
+        public long LastWarmFrameToken { get; set; }
+        public long LastSuccessfulWarmFrameToken { get; set; }
     }
 
     private sealed class PreScanActionContext
@@ -214,61 +217,44 @@ public static class ViewerManagement
         if (instance is null || !IsPreScanWidget(instance) || !s_resolveAttempted)
             return;
 
+        using var _t = FrameInstrumentation.Time("WarmPreScanActionState");
+
         var state = GetOrCreatePreScanCachedState(instance);
         state.Widget = instance;
-        state.VisibilityController = null;
-        state.ScanEngageWidget = null;
-        state.BattleTargetData = null;
-        state.TargetFleetDeployedData = null;
-        state.HullSpec = null;
-        state.HullTypeResolved = false;
-        state.HullType = HullTypeAny;
 
-        if (s_preScanGetVisibilityController is not null
+        var frameToken = FrameInstrumentation.CurrentFrameToken;
+        if (state.LastSuccessfulWarmFrameToken == frameToken)
+            return;
+
+        if (state.LastWarmFrameToken != frameToken)
+        {
+            state.VisibilityController = null;
+            state.ScanEngageWidget = null;
+            state.BattleTargetData = null;
+            state.TargetFleetDeployedData = null;
+            state.HullSpec = null;
+            state.HullTypeResolved = false;
+            state.HullType = HullTypeAny;
+            state.LastWarmFrameToken = frameToken;
+        }
+
+        if (state.VisibilityController is null
+            && s_preScanGetVisibilityController is not null
             && TryInvokeInstanceSilently(s_preScanGetVisibilityController, instance, null, out var visibilityController))
         {
             state.VisibilityController = visibilityController;
         }
 
-        if (s_preScanGetScanEngageButtonsWidget is not null
+        if (state.ScanEngageWidget is null
+            && s_preScanGetScanEngageButtonsWidget is not null
             && TryInvokeInstanceSilently(s_preScanGetScanEngageButtonsWidget, instance, null, out var scanEngageWidget))
         {
             state.ScanEngageWidget = scanEngageWidget;
         }
 
-        if (s_preScanGetBattleTargetData is null
-            || s_battleTargetGetTargetFleetDeployedData is null
-            || s_fleetDeployedGetHull is null
-            || s_hullSpecGetType is null
-            || !TryInvokeInstanceSilently(s_preScanGetBattleTargetData, instance, null, out var battleTargetData)
-            || battleTargetData is null)
+        if (state.VisibilityController is not null && state.ScanEngageWidget is not null)
         {
-            return;
-        }
-
-        state.BattleTargetData = battleTargetData;
-
-        if (!TryInvokeInstanceSilently(s_battleTargetGetTargetFleetDeployedData, battleTargetData, null, out var deployedFleetData)
-            || deployedFleetData is null)
-        {
-            return;
-        }
-
-        state.TargetFleetDeployedData = deployedFleetData;
-
-        if (!TryInvokeInstanceSilently(s_fleetDeployedGetHull, deployedFleetData, null, out var hullSpec)
-            || hullSpec is null)
-        {
-            return;
-        }
-
-        state.HullSpec = hullSpec;
-
-        if (TryInvokeInstanceSilently(s_hullSpecGetType, hullSpec, null, out var hullType)
-            && TryConvertToInt32(hullType, out var convertedHullType))
-        {
-            state.HullType = convertedHullType;
-            state.HullTypeResolved = true;
+            state.LastSuccessfulWarmFrameToken = frameToken;
         }
     }
 
@@ -541,6 +527,9 @@ public static class ViewerManagement
             null,
             Type.EmptyTypes,
             null);
+        s_scanEngageArmadaButtonField = s_scanEngageButtonsWidgetType.GetField(
+            "_armadaButton",
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
         s_battleTargetGetTargetFleetDeployedData = s_battleTargetDataType?.GetMethod(
             "get_TargetFleetDeployedData",
             BindingFlags.Public | BindingFlags.Instance,
@@ -718,7 +707,7 @@ public static class ViewerManagement
     public static bool ShouldSuppressMouseWarpCancel(ILogger log)
     {
         using var _t = FrameInstrumentation.Time("ShouldSuppressMouseWarpCancel");
-        return HasCurrentNavigationSetCourseButton(log)
+        return HasCurrentNavigationSetCourseButton(log, allowSceneScan: false)
             || HasVisiblePreScanTarget(log)
             || GetVisibleMiningObjectViewer(log) is not null
             || TryGetStarNodeViewerWithContext(log, out _);
@@ -958,8 +947,16 @@ public static class ViewerManagement
         if (!TryGetCurrentNavigationSetCourseButton(log, out var navigationController, out var button))
             return false;
 
+        return TryPressNavigationSetCourseButton(navigationController, button, log);
+    }
+
+    private static bool TryPressNavigationSetCourseButton(object? navigationController, object? button, ILogger log)
+    {
+        if (button is null)
+            return false;
+
         var buttonPress = FindZeroArgMethodByName(
-            button!.GetType(),
+            button.GetType(),
             "Press",
             "PerformClick");
         if (buttonPress is not null
@@ -993,6 +990,9 @@ public static class ViewerManagement
             || !IsQueueUnlocked(log))
             return false;
 
+        if (HasCurrentPreScanArmadaAction(preScanContext, log))
+            return false;
+
         var preScanWidget = preScanContext.Widget;
 
         var addToQueueButtonWidget = InvokeInstance(
@@ -1006,15 +1006,6 @@ public static class ViewerManagement
 
         if (!IsCurrentMonoBehaviour(addToQueueButtonWidget, log, "PreScanTargetWidget.AddToQueueButtonWidget"))
             return false;
-
-        var hullType = GetBattleTargetHullType(preScanContext, log);
-        if (hullType == HullTypeArmadaTarget)
-            return false;
-        if (hullType == HullTypeAny && !forcePrimary)
-        {
-            s_forceActionPrimaryNextFrame = true;
-            return true;
-        }
 
         if (!TryInvokeInstance(
             s_preScanOnAddToQueueClicked,
@@ -1056,68 +1047,8 @@ public static class ViewerManagement
         if (!TryGetCurrentScanEngageWidget(preScanContext, log, out var scanEngageWidget))
             return false;
 
-        var hullType = GetBattleTargetHullType(preScanContext, log);
-
-        if (hullType == HullTypeAny)
-        {
-            if (forcePrimary)
-            {
-                if (s_scanEngageOnEngageButtonClicked is null)
-                    return false;
-
-                return TryInvokeInstance(
-                    s_scanEngageOnEngageButtonClicked,
-                    scanEngageWidget!,
-                    null,
-                    log,
-                    "ScanEngageButtonsWidget.OnEngageButtonClicked",
-                    out _);
-            }
-
-            s_forceActionPrimaryNextFrame = true;
+        if (TryInvokePreScanArmadaPrimary(preScanContext, log))
             return true;
-        }
-
-        if (hullType == HullTypeArmadaTarget)
-        {
-            if (TryGetVisibleArmadaViewer(log, out _))
-                return false;
-
-            var armadaAttackButton = s_preScanGetArmadaAttackButton is null
-                ? null
-                : InvokeInstance(
-                    s_preScanGetArmadaAttackButton,
-                    preScanContext.Widget,
-                    null,
-                    log,
-                    "PreScanTargetWidget.ArmadaAttackButton");
-            if (armadaAttackButton is not null
-                && IsCurrentMonoBehaviour(armadaAttackButton, log, "PreScanTargetWidget.ArmadaAttackButton")
-                && s_preScanOnArmadaAttackButtonClick is not null
-                && TryInvokeInstance(
-                    s_preScanOnArmadaAttackButtonClick,
-                    preScanContext.Widget,
-                    null,
-                    log,
-                    "PreScanTargetWidget.OnArmadaAttackButtonClick",
-                    out _))
-            {
-                return true;
-            }
-
-            if (s_scanEngageOnArmadaButtonClicked is not null)
-            {
-                return TryInvokeInstance(
-                    s_scanEngageOnArmadaButtonClicked,
-                    scanEngageWidget!,
-                    null,
-                    log,
-                    "ScanEngageButtonsWidget.OnArmadaButtonClicked",
-                    out _);
-            }
-
-            return false;
-        }
 
         if (s_scanEngageOnEngageButtonClicked is null)
             return false;
@@ -1176,7 +1107,7 @@ public static class ViewerManagement
     {
         using var _t = FrameInstrumentation.Time("HandleSpaceActions.NavigationFastPath");
 
-        if (!HasCurrentNavigationSetCourseButton(log))
+        if (!TryGetCurrentNavigationSetCourseButton(log, out var navigationController, out var button, allowSceneScan: false))
         {
             FrameInstrumentation.Bump("NavigationFastPath:noSetCourse");
             return false;
@@ -1188,7 +1119,7 @@ public static class ViewerManagement
             return false;
         }
 
-        return TryPressNavigationSetCourseButton(log);
+        return TryPressNavigationSetCourseButton(navigationController, button, log);
     }
 
     private static bool HasKnownVisibleNonNavigationViewer(ILogger log)
@@ -1659,7 +1590,7 @@ public static class ViewerManagement
         return false;
     }
 
-    private static bool TryGetCurrentNavigationController(ILogger log, out object? navigationController)
+    private static bool TryGetCurrentNavigationController(ILogger log, out object? navigationController, bool allowSceneScan = true)
     {
         navigationController = null;
 
@@ -1700,6 +1631,12 @@ public static class ViewerManagement
 
         if (TryReuseNavigationController(log, out navigationController))
             return true;
+
+        if (!allowSceneScan)
+        {
+            FrameInstrumentation.Bump("FindObjectsOfType(NavigationInteractionUIViewController):skipped");
+            return false;
+        }
 
         foreach (var candidate in EnumerateObjectsOfType(
             s_navigationInteractionUiControllerType,
@@ -2249,6 +2186,109 @@ public static class ViewerManagement
         return preScanContext.ScanEngageCurrent;
     }
 
+    private static bool TryResolveCurrentScanEngageArmadaButtonState(PreScanActionContext preScanContext, ILogger log, out object? armadaButton, out bool isCurrent)
+    {
+        armadaButton = null;
+        isCurrent = false;
+
+        if (!TryGetCurrentScanEngageWidget(preScanContext, log, out var scanEngageWidget)
+            || scanEngageWidget is null)
+        {
+            return false;
+        }
+
+        var armadaButtonField = GetOrFindScanEngageArmadaButtonField(scanEngageWidget);
+        if (armadaButtonField is null)
+            return false;
+
+        if (!TryGetInstanceFieldSilently(armadaButtonField, scanEngageWidget, out armadaButton))
+        {
+            return false;
+        }
+
+        isCurrent = armadaButton is not null
+            && IsCurrentMonoBehaviour(armadaButton, log, "ScanEngageButtonsWidget.ArmadaButton");
+        return true;
+    }
+
+    private static FieldInfo? GetOrFindScanEngageArmadaButtonField(object scanEngageWidget)
+    {
+        var runtimeField = FindInstanceFieldByName(scanEngageWidget.GetType(), "_armadaButton");
+        if (runtimeField is not null)
+        {
+            s_scanEngageArmadaButtonField = runtimeField;
+            return runtimeField;
+        }
+
+        return s_scanEngageArmadaButtonField;
+    }
+
+    private static bool TryGetCurrentScanEngageArmadaButton(PreScanActionContext preScanContext, ILogger log, out object? armadaButton)
+    {
+        return TryResolveCurrentScanEngageArmadaButtonState(preScanContext, log, out armadaButton, out var isCurrent)
+            && isCurrent;
+    }
+
+    private static bool HasCurrentPreScanArmadaAction(PreScanActionContext preScanContext, ILogger log)
+    {
+        if (TryResolveCurrentScanEngageArmadaButtonState(preScanContext, log, out _, out var isCurrentArmadaButton))
+            return isCurrentArmadaButton;
+
+        return TryGetCurrentPreScanArmadaAttackButton(preScanContext, log, out _);
+    }
+
+    private static bool TryGetCurrentPreScanArmadaAttackButton(PreScanActionContext preScanContext, ILogger log, out object? armadaAttackButton)
+    {
+        armadaAttackButton = null;
+
+        if (s_preScanGetArmadaAttackButton is null)
+            return false;
+
+        armadaAttackButton = InvokeInstance(
+            s_preScanGetArmadaAttackButton,
+            preScanContext.Widget,
+            null,
+            log,
+            "PreScanTargetWidget.ArmadaAttackButton");
+
+        return armadaAttackButton is not null
+            && IsActionableMonoBehaviour(armadaAttackButton, log, "PreScanTargetWidget.ArmadaAttackButton");
+    }
+
+    private static bool TryInvokePreScanArmadaPrimary(PreScanActionContext preScanContext, ILogger log)
+    {
+        if (TryGetVisibleArmadaViewer(log, out _))
+            return false;
+
+        if (TryResolveCurrentScanEngageArmadaButtonState(preScanContext, log, out _, out var isCurrentArmadaButton))
+        {
+            return isCurrentArmadaButton
+                && s_scanEngageOnArmadaButtonClicked is not null
+                && TryInvokeInstance(
+                    s_scanEngageOnArmadaButtonClicked,
+                    preScanContext.ScanEngageWidget!,
+                    null,
+                    log,
+                    "ScanEngageButtonsWidget.OnArmadaButtonClicked",
+                    out _);
+        }
+
+        if (TryGetCurrentPreScanArmadaAttackButton(preScanContext, log, out _)
+            && s_preScanOnArmadaAttackButtonClick is not null
+            && TryInvokeInstance(
+                s_preScanOnArmadaAttackButtonClick,
+                preScanContext.Widget,
+                null,
+                log,
+                "PreScanTargetWidget.OnArmadaAttackButtonClick",
+                out _))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     private static bool TryGetPreScanCachedState(object preScanWidget, out PreScanCachedState? cachedState)
     {
         var pointer = TryGetObjectPointer(preScanWidget);
@@ -2338,12 +2378,12 @@ public static class ViewerManagement
         return context is not null;
     }
 
-    private static bool HasCurrentNavigationSetCourseButton(ILogger log)
+    private static bool HasCurrentNavigationSetCourseButton(ILogger log, bool allowSceneScan = true)
     {
-        return TryGetCurrentNavigationSetCourseButton(log, out _, out _);
+        return TryGetCurrentNavigationSetCourseButton(log, out _, out _, allowSceneScan);
     }
 
-    private static bool TryGetCurrentNavigationSetCourseButton(ILogger log, out object? navigationController, out object? button)
+    private static bool TryGetCurrentNavigationSetCourseButton(ILogger log, out object? navigationController, out object? button, bool allowSceneScan = true)
     {
         navigationController = null;
         button = null;
@@ -2366,7 +2406,7 @@ public static class ViewerManagement
             InteractionDetection.MarkSetCourseWidgetInactive(detectedSetCourseWidget);
         }
 
-        if (!TryGetCurrentNavigationController(log, out navigationController))
+        if (!TryGetCurrentNavigationController(log, out navigationController, allowSceneScan))
             return false;
 
         var setCourseWidget = InvokeInstance(
@@ -2468,6 +2508,23 @@ public static class ViewerManagement
     private static bool IsCurrentMonoBehaviour(object target, ILogger log, string context)
     {
         return IsCurrentMonoBehaviour(target, log, context, out _);
+    }
+
+    private static bool IsActionableMonoBehaviour(object target, ILogger log, string context)
+    {
+        if (s_behaviourGetIsActiveAndEnabled is not null)
+        {
+            var enabled = InvokeInstance(
+                s_behaviourGetIsActiveAndEnabled,
+                target,
+                null,
+                log,
+                $"{context}.isActiveAndEnabled");
+            if (enabled is bool isActiveAndEnabled)
+                return isActiveAndEnabled;
+        }
+
+        return IsCurrentMonoBehaviour(target, log, context);
     }
 
     private static bool IsCurrentMonoBehaviour(object target, ILogger log, string context, out bool sawState)
@@ -2597,6 +2654,43 @@ public static class ViewerManagement
         {
             return false;
         }
+    }
+
+    private static bool TryGetInstanceFieldSilently(FieldInfo field, object target, out object? result)
+    {
+        result = null;
+
+        var declaringType = field.DeclaringType;
+        if (declaringType is null)
+            return false;
+
+        var coercedTarget = CoerceTargetForDeclaringTypeSilently(declaringType, target);
+        if (coercedTarget is null)
+            return false;
+
+        try
+        {
+            result = field.GetValue(coercedTarget);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static FieldInfo? FindInstanceFieldByName(Type? type, string fieldName)
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+
+        for (var cursor = type; cursor is not null; cursor = cursor.BaseType)
+        {
+            var field = cursor.GetField(fieldName, flags);
+            if (field is not null)
+                return field;
+        }
+
+        return null;
     }
 
     private static object? CoerceTargetForDeclaringType(Type declaringType, object target, ILogger log, string context)
